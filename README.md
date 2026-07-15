@@ -1,142 +1,126 @@
-# Employee Management System
+# Employee Management System - Java Swing
 
-A professional HR desktop application built with Java Swing, JDBC, and MySQL.
+ប្រព័ន្ធនេះជា Desktop Application សម្រាប់គ្រប់គ្រងបុគ្គលិក ដោយប្រើ Java Swing, JDBC និង MySQL។ វាមានផ្នែក Admin សម្រាប់គ្រប់គ្រងទិន្នន័យសំខាន់ៗ និង Employee Portal សម្រាប់បុគ្គលិកមើលព័ត៌មានផ្ទាល់ខ្លួន ស្នើសុំច្បាប់ និងប្ដូរពាក្យសម្ងាត់។
 
-## Technology Stack
+## មុខងារសំខាន់ៗ
 
-- **Java 21** - Programming language
-- **Java Swing** - UI Framework
-- **JDBC** - Database connectivity
-- **MySQL** - Database
-- **Maven** - Build tool
-- **FlatLaf** - Modern Look and Feel
+- Login ជា Admin ឬ Employee
+- Dashboard បង្ហាញចំនួនបុគ្គលិក, department, attendance ថ្ងៃនេះ និង leave request ដែលកំពុងរង់ចាំ
+- CRUD បុគ្គលិក, department, position, attendance, leave request និង payroll
+- Reports សម្រាប់ employee, attendance និង salary
+- Settings សម្រាប់ Admin ប្ដូរពាក្យសម្ងាត់
+- Employee Portal សម្រាប់មើល profile, attendance, salary, submit leave request និង change password
 
-## Features
+## Technology
 
-### Login
-- Modern UI with company branding
-- Username and password authentication
-- Show password toggle
+- Java 21
+- Java Swing
+- JDBC
+- MySQL
+- Maven
 - BCrypt password hashing
 
-### Admin Dashboard
-- Summary cards showing:
-  - Total Employees
-  - Total Departments
-  - Attendance Today
-  - Pending Leave Requests
-- Recent employees table
+## តម្រូវការមុន Run
 
-### Modules
-1. **Employees** - Full CRUD operations for employee management
-2. **Departments** - Department management
-3. **Positions** - Position management
-4. **Attendance** - Attendance tracking with check-in/check-out times
-5. **Leave Management** - Leave request approval/rejection
-6. **Payroll** - Salary management with calculation
-7. **Reports** - Employee, Attendance, and Payroll reports
-8. **Profile** - Admin profile management and password change
+1. ដំឡើង JDK 21
+2. ដំឡើង Maven
+3. ដំឡើង MySQL ឬ Laragon/MySQL
+4. បើក MySQL server ឲ្យដំណើរការ
 
 ## Database Setup
 
-1. Create the database and tables:
+បង្កើត database និង table:
+
 ```bash
 mysql -u root -p < schema.sql
 ```
 
-2. Insert sample data:
+បញ្ចូល sample data:
+
 ```bash
-mysql -u root -p < sample_data.sql
+mysql -u root -p employee_management_system < sample_data.sql
 ```
 
-3. Update database connection in `src/main/java/com/emp/util/DatabaseConnection.java`:
-```java
-private static final String URL = "jdbc:mysql://localhost:3306/employee_management_system?useSSL=false&serverTimezone=UTC";
-private static final String USERNAME = "root";
-private static final String PASSWORD = "your_password";
+កែ database connection នៅ file `db.properties`:
+
+```properties
+db.url=jdbc:mysql://localhost:3306/employee_management_system?useSSL=false&serverTimezone=UTC
+db.username=root
+db.password=
 ```
 
-## Running the Application
+បើ MySQL របស់អ្នកមាន password សូមដាក់នៅ `db.password`។ Project នេះអាន config ពី `db.properties` មុនគេ ដូច្នេះមិនចាំបាច់កែ Java code ក្នុង `DatabaseConnection.java` ទេ។
+
+## របៀប Run Project
+
+Run ដោយ Maven:
 
 ```bash
 mvn clean compile exec:java
 ```
 
-Or run the JAR file:
+ឬ build project:
+
 ```bash
 mvn package
-java -jar target/employee-management-system-1.0.0.jar
 ```
 
-## Default Credentials
+Entry point របស់ app គឺ:
 
-- Username: `admin`
-- Password: `admin123`
-
-Employee portal sample login:
-- Username: `EMP001`
-- Password: `123456`
-
-## Project Structure
-
-```
-src/
-├── main/
-│   ├── java/
-│   │   └── com/
-│   │       └── emp/
-│   │           ├── Main.java           # Application entry point
-│   │           ├── model/              # Entity classes
-│   │           │   ├── Admin.java
-│   │           │   ├── Department.java
-│   │           │   ├── Position.java
-│   │           │   ├── Employee.java
-│   │           │   ├── Attendance.java
-│   │           │   ├── LeaveRequest.java
-│   │           │   └── Payroll.java
-│   │           ├── dao/                # Data Access Objects
-│   │           │   ├── AdminDAO.java
-│   │           │   ├── DepartmentDAO.java
-│   │           │   ├── PositionDAO.java
-│   │           │   ├── EmployeeDAO.java
-│   │           │   ├── AttendanceDAO.java
-│   │           │   ├── LeaveRequestDAO.java
-│   │           │   └── PayrollDAO.java
-│   │           ├── service/            # Service layer
-│   │           │   ├── AdminService.java
-│   │           │   ├── DepartmentService.java
-│   │           │   ├── PositionService.java
-│   │           │   ├── EmployeeService.java
-│   │           │   ├── AttendanceService.java
-│   │           │   ├── LeaveRequestService.java
-│   │           │   └── PayrollService.java
-│   │           ├── ui/                 # UI Components
-│   │           │   ├── LoginForm.java
-│   │           │   ├── DashboardForm.java
-│   │           │   ├── EmployeeForm.java
-│   │           │   ├── DepartmentForm.java
-│   │           │   ├── PositionForm.java
-│   │           │   ├── AttendanceForm.java
-│   │           │   ├── LeaveForm.java
-│   │           │   ├── PayrollForm.java
-│   │           │   ├── ReportsForm.java
-│   │           │   └── ProfileForm.java
-│   │           └── util/               # Utility classes
-│   │               ├── DatabaseConnection.java
-│   │               ├── PasswordUtil.java
-│   │               └── ValidationUtil.java
-│   └── resources/
-└── test/
+```text
+src/main/java/com/emp/Main.java
 ```
 
-## Architecture
+## Default Login
 
-- **MVC Pattern** - Model-View-Controller separation
-- **DAO Pattern** - Data Access Objects for database operations
-- **Service Layer** - Business logic layer
-- **PreparedStatement** - Secure SQL queries
-- **SOLID Principles** - Clean code practices
+Admin:
+
+```text
+Username: admin
+Password: admin123
+```
+
+Employee sample:
+
+```text
+Username: EMP001
+Password: 123456
+```
+
+ចំណាំ៖ employee នៅ sample data អាច login ដោយ `123456` ទោះ `employee_password` នៅទទេក៏ដោយ ព្រោះ `EmployeeService` មាន fallback default password។ បន្ទាប់ពី employee ប្ដូរពាក្យសម្ងាត់ ប្រព័ន្ធនឹងរក្សាទុក password ថ្មីជា BCrypt hash។
+
+## របៀបប្រើ System
+
+1. បើក application នឹងឃើញ Login screen។
+2. បញ្ចូល username និង password។
+3. ចុច `Admin` ដើម្បីចូល Admin Dashboard ឬចុច `Employee` ដើម្បីចូល Employee Portal។
+4. នៅ Admin screen ប្រើ sidebar ខាងឆ្វេងដើម្បីប្ដូរ module។
+5. នៅ form CRUD ជ្រើស row ក្នុង table មុនពេល update/delete។
+6. នៅ Leave Management ជ្រើស leave request រួច approve/reject/update។
+7. នៅ Employee Portal បុគ្គលិកអាច submit leave request និងមើលប្រវត្តិផ្ទាល់ខ្លួនបាន។
+
+## Documentation បន្ថែម
+
+- `PROJECT_STRUCTURE.md` ពន្យល់ពីតួនាទី folder និង file នីមួយៗ
+- `PROJECT_FLOW.md` ពន្យល់ពី flow របស់ project និងរបៀប class/function ហៅគ្នា
+- `PROJECT_EVENTS.md` ពន្យល់ពី events/listeners នៅក្នុង UI និងដំណើរការរបស់វា
+- `UI_THEME_NOTES.md` កំណត់ចំណាំអំពី UI theme
+
+## Architecture សង្ខេប
+
+Project បែងចែកជា 4 layer ចម្បង:
+
+- `ui` បង្ហាញ screen និងចាប់ event ពី user
+- `service` ដាក់ business logic និង validation ជាមូលដ្ឋាន
+- `dao` ទាក់ទង database ដោយ JDBC
+- `model` តំណាងឲ្យទិន្នន័យពី table
+
+Flow ទូទៅ:
+
+```text
+User clicks UI -> UI Form -> Service -> DAO -> MySQL -> DAO -> Service -> UI refresh/message
+```
 
 ## License
 
-This project is for educational purposes.
+Project នេះសម្រាប់ការសិក្សា និងអភិវឌ្ឍជំនាញ Java Swing/MySQL។
