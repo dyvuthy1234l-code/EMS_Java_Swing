@@ -35,7 +35,8 @@ public class AttendanceForm extends JFrame {
         setMinimumSize(new Dimension(820, 540));
         initComponents();
         loadEmployees();
-        loadAttendance(attendanceService.getAllAttendance());
+        attendanceService.ensureTodayAttendanceForAllEmployees();
+        refreshAttendance();
     }
 
     private void initComponents() {
@@ -79,23 +80,23 @@ public class AttendanceForm extends JFrame {
         addField(fields, "Check Out (HH:mm)", checkOutField, 2, 2);
         panel.add(fields, BorderLayout.CENTER);
 
-        // ដក checkInButton និង checkOutButton ចេញពីត្រង់នេះ
-        JButton addButton = UITheme.addButton();
+        JButton checkInButton = UITheme.successButton("Check In");
+        JButton checkOutButton = UITheme.primaryButton("Check Out");
         JButton updateButton = UITheme.updateButton();
         JButton deleteButton = UITheme.deleteButton();
         JButton clearButton = UITheme.clearButton();
+        JButton refreshButton = UITheme.refreshButton();
 
-        addButton.addActionListener(e -> addAttendance());
+        checkInButton.addActionListener(e -> checkInSelectedEmployee());
+        checkOutButton.addActionListener(e -> checkOutSelectedEmployee());
         updateButton.addActionListener(e -> updateAttendance());
         deleteButton.addActionListener(e -> deleteAttendance());
         clearButton.addActionListener(e -> clearForm());
+        refreshButton.addActionListener(e -> refreshAttendance());
 
-        // ប្តូរមកដាក់ត្រឹមតែប៊ូតុង CRUD ធម្មតាវិញ
-        panel.add(UITheme.buttonRow(addButton, updateButton, deleteButton, clearButton), BorderLayout.SOUTH);
+        panel.add(UITheme.buttonRow(checkInButton, checkOutButton, updateButton, deleteButton, clearButton, refreshButton), BorderLayout.SOUTH);
         return panel;
     }
-
-    // សម្គាល់៖ Method checkInSelectedEmployee() និង checkOutSelectedEmployee() ទុកក៏បាន ឬលុបចេញក៏បាន ព្រោះលែងមានប៊ូតុងហៅប្រើទៀតហើយ
 
     private JPanel buildTablePanel() {
         JPanel panel = UITheme.panel();
@@ -107,7 +108,7 @@ public class AttendanceForm extends JFrame {
 
         panel.add(UITheme.listHeader("Attendance List", UITheme.searchBar(searchField, searchButton)), BorderLayout.NORTH);
 
-        tableModel = new DefaultTableModel(new String[]{"ID", "Employee", "Date", "Check In", "Check Out", "Status"}, 0) {
+        tableModel = new DefaultTableModel(new String[]{"ID", "Employee", "Date", "Check In", "Check Out", "Working Hours", "Status"}, 0) {
             @Override
             public boolean isCellEditable(int row, int column) {
                 return false;
@@ -123,7 +124,7 @@ public class AttendanceForm extends JFrame {
                 dateField.setText(tableModel.getValueAt(row, 2).toString());
                 checkInField.setText(valueAt(row, 3));
                 checkOutField.setText(valueAt(row, 4));
-                statusCombo.setSelectedItem(tableModel.getValueAt(row, 5).toString());
+                statusCombo.setSelectedItem(tableModel.getValueAt(row, 6).toString());
             }
         });
 
@@ -152,21 +153,9 @@ public class AttendanceForm extends JFrame {
                 attendance.getAttendanceDate(),
                 attendance.getCheckIn(),
                 attendance.getCheckOut(),
+                attendance.getWorkingHours(),
                 attendance.getStatus()
             });
-        }
-    }
-
-    private void addAttendance() {
-        Attendance attendance = buildAttendance(false);
-        if (attendance == null) return;
-
-        if (attendanceService.saveAttendance(attendance)) {
-            JOptionPane.showMessageDialog(this, "Attendance added successfully");
-            loadAttendance(attendanceService.getAllAttendance());
-            clearForm();
-        } else {
-            JOptionPane.showMessageDialog(this, "Failed to add attendance", "Error", JOptionPane.ERROR_MESSAGE);
         }
     }
 
@@ -180,7 +169,7 @@ public class AttendanceForm extends JFrame {
 
         if (attendanceService.updateAttendance(attendance)) {
             JOptionPane.showMessageDialog(this, "Attendance updated successfully");
-            loadAttendance(attendanceService.getAllAttendance());
+            refreshAttendance();
             clearForm();
         } else {
             JOptionPane.showMessageDialog(this, "Failed to update attendance", "Error", JOptionPane.ERROR_MESSAGE);
@@ -195,7 +184,7 @@ public class AttendanceForm extends JFrame {
         int confirm = JOptionPane.showConfirmDialog(this, "Delete selected attendance record?", "Confirm", JOptionPane.YES_NO_OPTION);
         if (confirm == JOptionPane.YES_OPTION && attendanceService.deleteAttendance(Integer.parseInt(idField.getText()))) {
             JOptionPane.showMessageDialog(this, "Attendance deleted successfully");
-            loadAttendance(attendanceService.getAllAttendance());
+            refreshAttendance();
             clearForm();
         }
     }
@@ -203,7 +192,7 @@ public class AttendanceForm extends JFrame {
     private void searchAttendance() {
         String lower = searchField.getText().trim().toLowerCase();
         if (lower.isEmpty()) {
-            loadAttendance(attendanceService.getAllAttendance());
+            refreshAttendance();
             return;
         }
         tableModel.setRowCount(0);
@@ -216,6 +205,7 @@ public class AttendanceForm extends JFrame {
                     attendance.getAttendanceDate(),
                     attendance.getCheckIn(),
                     attendance.getCheckOut(),
+                    attendance.getWorkingHours(),
                     attendance.getStatus()
                 });
             }
@@ -273,6 +263,41 @@ public class AttendanceForm extends JFrame {
         statusCombo.setSelectedIndex(0);
         table.clearSelection();
         searchField.setText("");
+        refreshAttendance();
+    }
+
+    private void checkInSelectedEmployee() {
+        if (employeeCombo.getSelectedItem() == null) {
+            JOptionPane.showMessageDialog(this, "Please select an employee", "Error", JOptionPane.ERROR_MESSAGE);
+            return;
+        }
+        int employeeId = comboId(employeeCombo);
+        if (attendanceService.checkIn(employeeId)) {
+            JOptionPane.showMessageDialog(this, "Check In recorded successfully");
+            refreshAttendance();
+            clearForm();
+        } else {
+            JOptionPane.showMessageDialog(this, "Check In failed. Employee may already be checked in today.", "Error", JOptionPane.ERROR_MESSAGE);
+        }
+    }
+
+    private void checkOutSelectedEmployee() {
+        if (employeeCombo.getSelectedItem() == null) {
+            JOptionPane.showMessageDialog(this, "Please select an employee", "Error", JOptionPane.ERROR_MESSAGE);
+            return;
+        }
+        int employeeId = comboId(employeeCombo);
+        if (attendanceService.checkOut(employeeId)) {
+            JOptionPane.showMessageDialog(this, "Check Out recorded successfully");
+            refreshAttendance();
+            clearForm();
+        } else {
+            JOptionPane.showMessageDialog(this, "Check Out failed. Employee may not be checked in or already checked out.", "Error", JOptionPane.ERROR_MESSAGE);
+        }
+    }
+
+    private void refreshAttendance() {
+        attendanceService.ensureTodayAttendanceForAllEmployees();
         loadAttendance(attendanceService.getAllAttendance());
     }
 

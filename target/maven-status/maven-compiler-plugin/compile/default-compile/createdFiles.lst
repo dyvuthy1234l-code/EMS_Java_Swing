@@ -5,6 +5,7 @@ com\emp\ui\LoginForm$BackgroundPanel.class
 com\emp\service\PayrollService.class
 com\emp\ui\EmployeePortalFrame.class
 com\emp\dao\EmployeeDAO.class
+com\emp\config\DatabaseConnection.class
 com\emp\ui\LeaveForm.class
 com\emp\ui\EmployeeSidebarPanel.class
 com\emp\ui\EmployeeForm.class
@@ -12,7 +13,6 @@ com\emp\service\PositionService.class
 com\emp\ui\EmployeeForm$1.class
 com\emp\ui\EmployeePortalFrame$3.class
 com\emp\ui\DashboardForm$1.class
-com\emp\ui\InternalFrameAdapter.class
 com\emp\service\AttendanceService.class
 com\emp\util\ValidationUtil.class
 com\emp\dao\AttendanceDAO.class
@@ -28,7 +28,6 @@ com\emp\ui\PositionForm.class
 com\emp\ui\UITheme$RoundedBorder.class
 com\emp\model\Attendance.class
 com\emp\service\EmployeeService.class
-com\emp\util\GenerateHash.class
 com\emp\model\Position.class
 com\emp\model\Department.class
 com\emp\dao\DepartmentDAO.class
@@ -45,7 +44,6 @@ com\emp\ui\DepartmentForm$1.class
 com\emp\Main.class
 com\emp\dao\LeaveRequestDAO.class
 com\emp\ui\PayrollForm.class
-com\emp\util\DatabaseConnection.class
 com\emp\dao\AdminDAO.class
 com\emp\ui\SidebarPanel.class
 com\emp\ui\AttendanceForm.class
@@ -54,7 +52,5 @@ com\emp\ui\DepartmentForm.class
 com\emp\model\Employee.class
 com\emp\ui\ReportsForm$1.class
 com\emp\ui\EmployeePortalFrame$2.class
-com\emp\ui\ProfileForm.class
-com\emp\util\PasswordUtil.class
 com\emp\ui\AppShellFrame.class
 com\emp\ui\LoginForm.class

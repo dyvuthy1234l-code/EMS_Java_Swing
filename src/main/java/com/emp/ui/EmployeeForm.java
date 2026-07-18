@@ -93,13 +93,15 @@ public class EmployeeForm extends JFrame {
         JButton updateButton = UITheme.updateButton();
         JButton deleteButton = UITheme.deleteButton();
         JButton clearButton = UITheme.clearButton();
+        JButton refreshButton = UITheme.refreshButton();
 
         addButton.addActionListener(e -> addEmployee());
         updateButton.addActionListener(e -> updateEmployee());
         deleteButton.addActionListener(e -> deleteEmployee());
         clearButton.addActionListener(e -> clearForm());
+        refreshButton.addActionListener(e -> loadEmployees(employeeService.getAllEmployees()));
 
-        panel.add(UITheme.buttonRow(addButton, updateButton, deleteButton, clearButton), BorderLayout.SOUTH);
+        panel.add(UITheme.buttonRow(addButton, updateButton, deleteButton, clearButton, refreshButton), BorderLayout.SOUTH);
         return panel;
     }
 

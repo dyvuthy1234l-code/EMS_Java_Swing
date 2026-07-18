@@ -31,6 +31,9 @@ public class AttendanceService {
     }
 
     public boolean saveAttendance(Attendance attendance) {
+        if (attendanceDAO.findByEmployeeAndDate(attendance.getEmployeeId(), attendance.getAttendanceDate()) != null) {
+            return false;
+        }
         return attendanceDAO.save(attendance);
     }
 
@@ -46,17 +49,20 @@ public class AttendanceService {
         return attendanceDAO.countToday();
     }
 
+    public boolean ensureTodayAttendanceForAllEmployees() {
+        return attendanceDAO.createTodayRecordsForAllEmployees(LocalDate.now());
+    }
+
+    public boolean ensureTodayAttendanceForEmployee(int employeeId) {
+        return attendanceDAO.createTodayRecordForEmployee(employeeId, LocalDate.now());
+    }
+
     public boolean checkIn(int employeeId) {
         LocalDate today = LocalDate.now();
         Attendance attendance = attendanceDAO.findByEmployeeAndDate(employeeId, today);
-        if (attendance == null) {
-            attendance = new Attendance();
-            attendance.setEmployeeId(employeeId);
-            attendance.setAttendanceDate(today);
-            attendance.setCheckIn(LocalTime.now().withNano(0));
-            attendance.setStatus("PRESENT");
-            return attendanceDAO.save(attendance);
-        }
+        if (attendance == null && !attendanceDAO.createTodayRecordForEmployee(employeeId, today)) return false;
+        if (attendance == null) attendance = attendanceDAO.findByEmployeeAndDate(employeeId, today);
+        if (attendance == null) return false;
         if (attendance.getCheckIn() != null) {
             return false;
         }

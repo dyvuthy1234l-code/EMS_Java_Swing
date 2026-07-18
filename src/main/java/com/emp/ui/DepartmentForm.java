@@ -59,13 +59,15 @@ public class DepartmentForm extends JFrame {
         JButton updateButton = UITheme.updateButton();
         JButton deleteButton = UITheme.deleteButton();
         JButton clearButton = UITheme.clearButton();
+        JButton refreshButton = UITheme.refreshButton();
 
         addButton.addActionListener(e -> addDepartment());
         updateButton.addActionListener(e -> updateDepartment());
         deleteButton.addActionListener(e -> deleteDepartment());
         clearButton.addActionListener(e -> clearForm());
+        refreshButton.addActionListener(e -> loadDepartments(departmentService.getAllDepartments()));
 
-        panel.add(UITheme.buttonRow(addButton, updateButton, deleteButton, clearButton), BorderLayout.SOUTH);
+        panel.add(UITheme.buttonRow(addButton, updateButton, deleteButton, clearButton, refreshButton), BorderLayout.SOUTH);
         return panel;
     }
 

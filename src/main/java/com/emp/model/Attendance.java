@@ -2,6 +2,7 @@ package com.emp.model;
 
 import java.time.LocalDate;
 import java.time.LocalTime;
+import java.math.BigDecimal;
 
 public class Attendance {
     private int id;
@@ -10,6 +11,7 @@ public class Attendance {
     private LocalTime checkIn;
     private LocalTime checkOut;
     private String status;
+    private BigDecimal workingHours = BigDecimal.ZERO;
 
     // Additional field for display
     private String employeeName;
@@ -44,6 +46,11 @@ public class Attendance {
 
     public String getStatus() { return status; }
     public void setStatus(String status) { this.status = status; }
+
+    public BigDecimal getWorkingHours() { return workingHours; }
+    public void setWorkingHours(BigDecimal workingHours) {
+        this.workingHours = workingHours == null ? BigDecimal.ZERO : workingHours;
+    }
 
     public String getEmployeeName() { return employeeName; }
     public void setEmployeeName(String employeeName) { this.employeeName = employeeName; }

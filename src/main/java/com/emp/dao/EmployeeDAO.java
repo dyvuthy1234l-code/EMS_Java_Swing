@@ -1,7 +1,7 @@
 package com.emp.dao;
 
 import com.emp.model.Employee;
-import com.emp.util.DatabaseConnection;
+import com.emp.config.DatabaseConnection;
 
 import java.math.BigDecimal;
 import java.sql.*;
@@ -11,10 +11,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 public class EmployeeDAO {                                              
-    private static boolean passwordColumnChecked = false;
-
     public List<Employee> findAll() {
-        ensureEmployeePasswordColumn();
         String sql = "SELECT e.*, d.department_name, p.position_name FROM employees e " +
                      "LEFT JOIN departments d ON e.department_id = d.id " +
                      "LEFT JOIN positions p ON e.position_id = p.id " +
@@ -42,7 +39,6 @@ public class EmployeeDAO {
     }
 
     public Employee findById(int id) {
-        ensureEmployeePasswordColumn();
         String sql = "SELECT e.*, d.department_name, p.position_name FROM employees e " +
                      "LEFT JOIN departments d ON e.department_id = d.id " +
                      "LEFT JOIN positions p ON e.position_id = p.id " +
@@ -70,7 +66,6 @@ public class EmployeeDAO {
     }
 
     public Employee findByCode(String employeeCode) {
-        ensureEmployeePasswordColumn();
         String sql = "SELECT e.*, d.department_name, p.position_name FROM employees e " +
                      "LEFT JOIN departments d ON e.department_id = d.id " +
                      "LEFT JOIN positions p ON e.position_id = p.id " +
@@ -98,7 +93,6 @@ public class EmployeeDAO {
     }
 
     public List<Employee> search(String keyword) {
-        ensureEmployeePasswordColumn();
         String sql = "SELECT e.*, d.department_name, p.position_name FROM employees e " +
                      "LEFT JOIN departments d ON e.department_id = d.id " +
                      "LEFT JOIN positions p ON e.position_id = p.id " +
@@ -134,16 +128,20 @@ public class EmployeeDAO {
     }
 
     public boolean save(Employee employee) {
-        ensureEmployeePasswordColumn();
+        return saveAndReturnId(employee) > 0;
+    }
+
+    public int saveAndReturnId(Employee employee) {
         String sql = "INSERT INTO employees (employee_code, first_name, last_name, gender, dob, phone, email, " +
                      "address, department_id, position_id, salary, hire_date, status, photo, employee_password) " +
                      "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
         Connection conn = null;
         PreparedStatement stmt = null;
+        ResultSet keys = null;
 
         try {
             conn = DatabaseConnection.getConnection();
-            stmt = conn.prepareStatement(sql);
+            stmt = conn.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS);
             stmt.setString(1, employee.getEmployeeCode());
             stmt.setString(2, employee.getFirstName());
             stmt.setString(3, employee.getLastName());
@@ -177,17 +175,20 @@ public class EmployeeDAO {
 
             stmt.setString(15, employee.getEmployeePassword());
 
-            return stmt.executeUpdate() > 0;
+            if (stmt.executeUpdate() == 0) {
+                return 0;
+            }
+            keys = stmt.getGeneratedKeys();
+            return keys.next() ? keys.getInt(1) : 0;
         } catch (SQLException e) {
             e.printStackTrace();
-            return false;
+            return 0;
         } finally {
-            closeResources(conn, stmt, null);
+            closeResources(conn, stmt, keys);
         }
     }
 
     public boolean update(Employee employee) {
-        ensureEmployeePasswordColumn();
         String sql = "UPDATE employees SET employee_code = ?, first_name = ?, last_name = ?, gender = ?, " +
                      "dob = ?, phone = ?, email = ?, address = ?, department_id = ?, position_id = ?, " +
                      "salary = ?, hire_date = ?, status = ?, photo = ? WHERE id = ?";
@@ -240,7 +241,6 @@ public class EmployeeDAO {
     }
 
     public boolean delete(int id) {
-        ensureEmployeePasswordColumn();
         String sql = "DELETE FROM employees WHERE id = ?";
         Connection conn = null;
         PreparedStatement stmt = null;
@@ -260,7 +260,6 @@ public class EmployeeDAO {
     }
 
     public boolean existsByCode(String code) {
-        ensureEmployeePasswordColumn();
         String sql = "SELECT COUNT(*) FROM employees WHERE employee_code = ?";
         Connection conn = null;
         PreparedStatement stmt = null;
@@ -285,7 +284,6 @@ public class EmployeeDAO {
     }
 
     public boolean existsByEmail(String email) {
-        ensureEmployeePasswordColumn();
         String sql = "SELECT COUNT(*) FROM employees WHERE email = ?";
         Connection conn = null;
         PreparedStatement stmt = null;
@@ -310,7 +308,6 @@ public class EmployeeDAO {
     }
 
     public int countAll() {
-        ensureEmployeePasswordColumn();
         String sql = "SELECT COUNT(*) FROM employees";
         Connection conn = null;
         PreparedStatement stmt = null;
@@ -375,7 +372,6 @@ public class EmployeeDAO {
     }
 
     public boolean updateEmployeePassword(int employeeId, String password) {
-        ensureEmployeePasswordColumn();
         String sql = "UPDATE employees SET employee_password = ? WHERE id = ?";
         Connection conn = null;
         PreparedStatement stmt = null;
@@ -391,36 +387,6 @@ public class EmployeeDAO {
             return false;
         } finally {
             closeResources(conn, stmt, null);
-        }
-    }
-
-    private void ensureEmployeePasswordColumn() {
-        if (passwordColumnChecked) {
-            return;
-        }
-
-        Connection conn = null;
-        ResultSet rs = null;
-        Statement stmt = null;
-        try {
-            conn = DatabaseConnection.getConnection();
-            DatabaseMetaData metaData = conn.getMetaData();
-            rs = metaData.getColumns(conn.getCatalog(), null, "employees", "employee_password");
-            if (!rs.next()) {
-                stmt = conn.createStatement();
-                stmt.executeUpdate("ALTER TABLE employees ADD COLUMN employee_password VARCHAR(255)");
-            }
-            passwordColumnChecked = true;
-        } catch (SQLException e) {
-            e.printStackTrace();
-        } finally {
-            if (rs != null) {
-                try { rs.close(); } catch (SQLException e) { e.printStackTrace(); }
-            }
-            if (stmt != null) {
-                try { stmt.close(); } catch (SQLException e) { e.printStackTrace(); }
-            }
-            DatabaseConnection.closeConnection(conn);
         }
     }
 

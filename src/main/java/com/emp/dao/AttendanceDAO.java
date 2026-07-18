@@ -1,292 +1,187 @@
 package com.emp.dao;
 
+import com.emp.config.DatabaseConnection;
 import com.emp.model.Attendance;
-import com.emp.util.DatabaseConnection;
 
-import java.sql.*;
+import java.math.BigDecimal;
+import java.sql.Connection;
+import java.sql.Date;
+import java.sql.PreparedStatement;
+import java.sql.ResultSet;
+import java.sql.SQLException;
+import java.sql.Time;
+import java.sql.Types;
+import java.time.Duration;
 import java.time.LocalDate;
-import java.time.LocalTime;
 import java.util.ArrayList;
 import java.util.List;
 
+/** JDBC DAO for the attendance table. */
 public class AttendanceDAO {
+    private static final String SELECT_WITH_EMPLOYEE =
+        "SELECT a.*, CONCAT(e.first_name, ' ', e.last_name) AS employee_name " +
+        "FROM attendance a JOIN employees e ON e.id = a.employee_id ";
 
     public List<Attendance> findAll() {
-        String sql = "SELECT a.*, CONCAT(e.first_name, ' ', e.last_name) as employee_name FROM attendance a " +
-                     "JOIN employees e ON a.employee_id = e.id " +
-                     "ORDER BY a.attendance_date DESC, a.id DESC";
-        List<Attendance> attendances = new ArrayList<>();
-        Connection conn = null;
-        PreparedStatement stmt = null;
-        ResultSet rs = null;
-
-        try {
-            conn = DatabaseConnection.getConnection();
-            stmt = conn.prepareStatement(sql);
-            rs = stmt.executeQuery();
-
-            while (rs.next()) {
-                attendances.add(mapResultSetToAttendance(rs));
-            }
-        } catch (SQLException e) {
-            e.printStackTrace();
-        } finally {
-            closeResources(conn, stmt, rs);
-        }
-
-        return attendances;
+        return findMany(SELECT_WITH_EMPLOYEE + "ORDER BY a.attendance_date DESC, a.id DESC", null, null);
     }
 
     public List<Attendance> findByDate(LocalDate date) {
-        String sql = "SELECT a.*, CONCAT(e.first_name, ' ', e.last_name) as employee_name FROM attendance a " +
-                     "JOIN employees e ON a.employee_id = e.id " +
-                     "WHERE a.attendance_date = ? " +
-                     "ORDER BY a.id DESC";
-        List<Attendance> attendances = new ArrayList<>();
-        Connection conn = null;
-        PreparedStatement stmt = null;
-        ResultSet rs = null;
-
-        try {
-            conn = DatabaseConnection.getConnection();
-            stmt = conn.prepareStatement(sql);
-            stmt.setDate(1, Date.valueOf(date));
-            rs = stmt.executeQuery();
-
-            while (rs.next()) {
-                attendances.add(mapResultSetToAttendance(rs));
-            }
-        } catch (SQLException e) {
-            e.printStackTrace();
-        } finally {
-            closeResources(conn, stmt, rs);
-        }
-
-        return attendances;
+        return findMany(SELECT_WITH_EMPLOYEE + "WHERE a.attendance_date = ? ORDER BY a.id DESC", date, null);
     }
 
     public Attendance findById(int id) {
-        String sql = "SELECT a.*, CONCAT(e.first_name, ' ', e.last_name) as employee_name FROM attendance a " +
-                     "JOIN employees e ON a.employee_id = e.id " +
-                     "WHERE a.id = ?";
-        Connection conn = null;
-        PreparedStatement stmt = null;
-        ResultSet rs = null;
-
-        try {
-            conn = DatabaseConnection.getConnection();
-            stmt = conn.prepareStatement(sql);
-            stmt.setInt(1, id);
-            rs = stmt.executeQuery();
-
-            if (rs.next()) {
-                return mapResultSetToAttendance(rs);
-            }
-        } catch (SQLException e) {
-            e.printStackTrace();
-        } finally {
-            closeResources(conn, stmt, rs);
-        }
-
-        return null;
+        return findOne(SELECT_WITH_EMPLOYEE + "WHERE a.id = ?", id, null);
     }
 
     public Attendance findByEmployeeAndDate(int employeeId, LocalDate date) {
-        String sql = "SELECT a.*, CONCAT(e.first_name, ' ', e.last_name) as employee_name FROM attendance a " +
-                     "JOIN employees e ON a.employee_id = e.id " +
-                     "WHERE a.employee_id = ? AND a.attendance_date = ?";
-        Connection conn = null;
-        PreparedStatement stmt = null;
-        ResultSet rs = null;
-
-        try {
-            conn = DatabaseConnection.getConnection();
-            stmt = conn.prepareStatement(sql);
-            stmt.setInt(1, employeeId);
-            stmt.setDate(2, Date.valueOf(date));
-            rs = stmt.executeQuery();
-
-            if (rs.next()) {
-                return mapResultSetToAttendance(rs);
-            }
-        } catch (SQLException e) {
-            e.printStackTrace();
-        } finally {
-            closeResources(conn, stmt, rs);
-        }
-
-        return null;
+        return findOne(SELECT_WITH_EMPLOYEE + "WHERE a.employee_id = ? AND a.attendance_date = ?", employeeId, date);
     }
 
     public List<Attendance> findByEmployee(int employeeId) {
-        String sql = "SELECT a.*, CONCAT(e.first_name, ' ', e.last_name) as employee_name FROM attendance a " +
-                     "JOIN employees e ON a.employee_id = e.id " +
-                     "WHERE a.employee_id = ? " +
-                     "ORDER BY a.attendance_date DESC, a.id DESC";
-        List<Attendance> attendances = new ArrayList<>();
-        Connection conn = null;
-        PreparedStatement stmt = null;
-        ResultSet rs = null;
-
-        try {
-            conn = DatabaseConnection.getConnection();
-            stmt = conn.prepareStatement(sql);
-            stmt.setInt(1, employeeId);
-            rs = stmt.executeQuery();
-
-            while (rs.next()) {
-                attendances.add(mapResultSetToAttendance(rs));
-            }
-        } catch (SQLException e) {
-            e.printStackTrace();
-        } finally {
-            closeResources(conn, stmt, rs);
-        }
-
-        return attendances;
+        return findMany(SELECT_WITH_EMPLOYEE + "WHERE a.employee_id = ? ORDER BY a.attendance_date DESC, a.id DESC", null, employeeId);
     }
 
-    public boolean save(Attendance attendance) {
-        String sql = "INSERT INTO attendance (employee_id, attendance_date, check_in, check_out, status) " +
-                     "VALUES (?, ?, ?, ?, ?)";
-        Connection conn = null;
-        PreparedStatement stmt = null;
-
-        try {
-            conn = DatabaseConnection.getConnection();
-            stmt = conn.prepareStatement(sql);
-            stmt.setInt(1, attendance.getEmployeeId());
-            stmt.setDate(2, Date.valueOf(attendance.getAttendanceDate()));
-
-            if (attendance.getCheckIn() != null) {
-                stmt.setTime(3, Time.valueOf(attendance.getCheckIn()));
-            } else {
-                stmt.setNull(3, Types.TIME);
-            }
-
-            if (attendance.getCheckOut() != null) {
-                stmt.setTime(4, Time.valueOf(attendance.getCheckOut()));
-            } else {
-                stmt.setNull(4, Types.TIME);
-            }
-
-            stmt.setString(5, attendance.getStatus());
-
-            return stmt.executeUpdate() > 0;
+    /** Creates missing rows only; the database unique key prevents duplicates. */
+    public boolean createTodayRecordsForAllEmployees(LocalDate date) {
+        String sql = "INSERT IGNORE INTO attendance " +
+            "(employee_id, attendance_date, check_in, check_out, status, working_hours) " +
+            "SELECT id, ?, NULL, NULL, 'ABSENT', 0 FROM employees";
+        try (Connection connection = DatabaseConnection.getConnection();
+             PreparedStatement statement = connection.prepareStatement(sql)) {
+            statement.setDate(1, Date.valueOf(date));
+            statement.executeUpdate();
+            return true;
         } catch (SQLException e) {
             e.printStackTrace();
             return false;
-        } finally {
-            closeResources(conn, stmt, null);
+        }
+    }
+
+    public boolean createTodayRecordForEmployee(int employeeId, LocalDate date) {
+        String sql = "INSERT IGNORE INTO attendance " +
+            "(employee_id, attendance_date, check_in, check_out, status, working_hours) " +
+            "VALUES (?, ?, NULL, NULL, 'ABSENT', 0)";
+        try (Connection connection = DatabaseConnection.getConnection();
+             PreparedStatement statement = connection.prepareStatement(sql)) {
+            statement.setInt(1, employeeId);
+            statement.setDate(2, Date.valueOf(date));
+            statement.executeUpdate();
+            return true;
+        } catch (SQLException e) {
+            e.printStackTrace();
+            return false;
+        }
+    }
+
+    public boolean save(Attendance attendance) {
+        String sql = "INSERT INTO attendance (employee_id, attendance_date, check_in, check_out, status, working_hours) " +
+            "VALUES (?, ?, ?, ?, ?, ?)";
+        try (Connection connection = DatabaseConnection.getConnection();
+             PreparedStatement statement = connection.prepareStatement(sql)) {
+            bindAttendance(statement, attendance, false);
+            return statement.executeUpdate() > 0;
+        } catch (SQLException e) {
+            e.printStackTrace();
+            return false;
         }
     }
 
     public boolean update(Attendance attendance) {
-        String sql = "UPDATE attendance SET employee_id = ?, attendance_date = ?, check_in = ?, check_out = ?, status = ? WHERE id = ?";
-        Connection conn = null;
-        PreparedStatement stmt = null;
-
-        try {
-            conn = DatabaseConnection.getConnection();
-            stmt = conn.prepareStatement(sql);
-            stmt.setInt(1, attendance.getEmployeeId());
-            stmt.setDate(2, Date.valueOf(attendance.getAttendanceDate()));
-
-            if (attendance.getCheckIn() != null) {
-                stmt.setTime(3, Time.valueOf(attendance.getCheckIn()));
-            } else {
-                stmt.setNull(3, Types.TIME);
-            }
-
-            if (attendance.getCheckOut() != null) {
-                stmt.setTime(4, Time.valueOf(attendance.getCheckOut()));
-            } else {
-                stmt.setNull(4, Types.TIME);
-            }
-
-            stmt.setString(5, attendance.getStatus());
-            stmt.setInt(6, attendance.getId());
-
-            return stmt.executeUpdate() > 0;
+        String sql = "UPDATE attendance SET employee_id = ?, attendance_date = ?, check_in = ?, check_out = ?, " +
+            "status = ?, working_hours = ? WHERE id = ?";
+        try (Connection connection = DatabaseConnection.getConnection();
+             PreparedStatement statement = connection.prepareStatement(sql)) {
+            bindAttendance(statement, attendance, true);
+            return statement.executeUpdate() > 0;
         } catch (SQLException e) {
             e.printStackTrace();
             return false;
-        } finally {
-            closeResources(conn, stmt, null);
         }
     }
 
     public boolean delete(int id) {
-        String sql = "DELETE FROM attendance WHERE id = ?";
-        Connection conn = null;
-        PreparedStatement stmt = null;
-
-        try {
-            conn = DatabaseConnection.getConnection();
-            stmt = conn.prepareStatement(sql);
-            stmt.setInt(1, id);
-
-            return stmt.executeUpdate() > 0;
+        try (Connection connection = DatabaseConnection.getConnection();
+             PreparedStatement statement = connection.prepareStatement("DELETE FROM attendance WHERE id = ?")) {
+            statement.setInt(1, id);
+            return statement.executeUpdate() > 0;
         } catch (SQLException e) {
             e.printStackTrace();
             return false;
-        } finally {
-            closeResources(conn, stmt, null);
         }
     }
 
     public int countToday() {
-        String sql = "SELECT COUNT(*) FROM attendance WHERE attendance_date = CURDATE()";
-        Connection conn = null;
-        PreparedStatement stmt = null;
-        ResultSet rs = null;
+        try (Connection connection = DatabaseConnection.getConnection();
+             PreparedStatement statement = connection.prepareStatement(
+                 "SELECT COUNT(*) FROM attendance WHERE attendance_date = CURDATE()");
+             ResultSet result = statement.executeQuery()) {
+            return result.next() ? result.getInt(1) : 0;
+        } catch (SQLException e) {
+            e.printStackTrace();
+            return 0;
+        }
+    }
 
-        try {
-            conn = DatabaseConnection.getConnection();
-            stmt = conn.prepareStatement(sql);
-            rs = stmt.executeQuery();
-
-            if (rs.next()) {
-                return rs.getInt(1);
+    private List<Attendance> findMany(String sql, LocalDate date, Integer employeeId) {
+        List<Attendance> records = new ArrayList<>();
+        try (Connection connection = DatabaseConnection.getConnection();
+             PreparedStatement statement = connection.prepareStatement(sql)) {
+            if (date != null) statement.setDate(1, Date.valueOf(date));
+            if (employeeId != null) statement.setInt(1, employeeId);
+            try (ResultSet result = statement.executeQuery()) {
+                while (result.next()) records.add(map(result));
             }
         } catch (SQLException e) {
             e.printStackTrace();
-        } finally {
-            closeResources(conn, stmt, rs);
         }
-
-        return 0;
+        return records;
     }
 
-    private Attendance mapResultSetToAttendance(ResultSet rs) throws SQLException {
-        Attendance att = new Attendance();
-        att.setId(rs.getInt("id"));
-        att.setEmployeeId(rs.getInt("employee_id"));
-        att.setAttendanceDate(rs.getDate("attendance_date").toLocalDate());
-
-        Time checkIn = rs.getTime("check_in");
-        if (checkIn != null) {
-            att.setCheckIn(checkIn.toLocalTime());
+    private Attendance findOne(String sql, int employeeIdOrId, LocalDate date) {
+        try (Connection connection = DatabaseConnection.getConnection();
+             PreparedStatement statement = connection.prepareStatement(sql)) {
+            statement.setInt(1, employeeIdOrId);
+            if (date != null) statement.setDate(2, Date.valueOf(date));
+            try (ResultSet result = statement.executeQuery()) {
+                return result.next() ? map(result) : null;
+            }
+        } catch (SQLException e) {
+            e.printStackTrace();
+            return null;
         }
-
-        Time checkOut = rs.getTime("check_out");
-        if (checkOut != null) {
-            att.setCheckOut(checkOut.toLocalTime());
-        }
-
-        att.setStatus(rs.getString("status"));
-        att.setEmployeeName(rs.getString("employee_name"));
-
-        return att;
     }
 
-    private void closeResources(Connection conn, PreparedStatement stmt, ResultSet rs) {
-        if (rs != null) {
-            try { rs.close(); } catch (SQLException e) { e.printStackTrace(); }
-        }
-        if (stmt != null) {
-            try { stmt.close(); } catch (SQLException e) { e.printStackTrace(); }
-        }
-        DatabaseConnection.closeConnection(conn);
+    private void bindAttendance(PreparedStatement statement, Attendance attendance, boolean update) throws SQLException {
+        statement.setInt(1, attendance.getEmployeeId());
+        statement.setDate(2, Date.valueOf(attendance.getAttendanceDate()));
+        if (attendance.getCheckIn() == null) statement.setNull(3, Types.TIME);
+        else statement.setTime(3, Time.valueOf(attendance.getCheckIn()));
+        if (attendance.getCheckOut() == null) statement.setNull(4, Types.TIME);
+        else statement.setTime(4, Time.valueOf(attendance.getCheckOut()));
+        statement.setString(5, attendance.getStatus());
+        statement.setBigDecimal(6, calculateWorkingHours(attendance));
+        if (update) statement.setInt(7, attendance.getId());
+    }
+
+    private BigDecimal calculateWorkingHours(Attendance attendance) {
+        if (attendance.getCheckIn() == null || attendance.getCheckOut() == null) return BigDecimal.ZERO;
+        long minutes = Duration.between(attendance.getCheckIn(), attendance.getCheckOut()).toMinutes();
+        return BigDecimal.valueOf(minutes).divide(BigDecimal.valueOf(60), 2, java.math.RoundingMode.HALF_UP);
+    }
+
+    private Attendance map(ResultSet result) throws SQLException {
+        Attendance attendance = new Attendance();
+        attendance.setId(result.getInt("id"));
+        attendance.setEmployeeId(result.getInt("employee_id"));
+        attendance.setAttendanceDate(result.getDate("attendance_date").toLocalDate());
+        Time checkIn = result.getTime("check_in");
+        Time checkOut = result.getTime("check_out");
+        attendance.setCheckIn(checkIn == null ? null : checkIn.toLocalTime());
+        attendance.setCheckOut(checkOut == null ? null : checkOut.toLocalTime());
+        attendance.setStatus(result.getString("status"));
+        attendance.setWorkingHours(result.getBigDecimal("working_hours"));
+        attendance.setEmployeeName(result.getString("employee_name"));
+        return attendance;
     }
 }

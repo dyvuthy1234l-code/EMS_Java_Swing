@@ -7,7 +7,6 @@ import com.emp.util.ValidationUtil;
 import javax.swing.*;
 import javax.swing.table.DefaultTableModel;
 import java.awt.*;
-import java.awt.event.ActionEvent;
 import java.util.List;
 
 public class PositionForm extends JFrame {
@@ -89,16 +88,19 @@ public class PositionForm extends JFrame {
         JButton updateButton = UITheme.primaryButton("Update");
         JButton deleteButton = UITheme.dangerButton("Delete");
         JButton clearButton = UITheme.neutralButton("Clear");
+        JButton refreshButton = UITheme.refreshButton();
 
         saveButton.addActionListener(e -> savePosition());
         updateButton.addActionListener(e -> updatePosition());
         deleteButton.addActionListener(e -> deletePosition());
         clearButton.addActionListener(e -> clearForm());
+        refreshButton.addActionListener(e -> loadPositions());
 
         buttonPanel.add(saveButton);
         buttonPanel.add(updateButton);
         buttonPanel.add(deleteButton);
         buttonPanel.add(clearButton);
+        buttonPanel.add(refreshButton);
 
         formCard.add(buttonPanel, BorderLayout.SOUTH);
         return formCard;

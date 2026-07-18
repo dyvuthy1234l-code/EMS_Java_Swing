@@ -157,6 +157,10 @@ public final class UITheme {
         return button;
     }
 
+    public static JButton refreshButton() {
+        return button("Refresh", new Color(105, 112, 122));
+    }
+
     public static JTextField searchField() {
         JTextField field = new JTextField();
         styleField(field);

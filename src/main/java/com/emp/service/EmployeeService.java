@@ -2,13 +2,13 @@ package com.emp.service;
 
 import com.emp.dao.EmployeeDAO;
 import com.emp.model.Employee;
-import com.emp.util.PasswordUtil;
 
 import java.util.List;
 
 public class EmployeeService {
     private static final String DEFAULT_EMPLOYEE_PASSWORD = "123456";
     private EmployeeDAO employeeDAO = new EmployeeDAO();
+    private AttendanceService attendanceService = new AttendanceService();
 
     public List<Employee> getAllEmployees() {
         return employeeDAO.findAll();
@@ -33,8 +33,9 @@ public class EmployeeService {
         if (employeeDAO.existsByEmail(employee.getEmail())) {
             return false;
         }
-        employee.setEmployeePassword(PasswordUtil.hashPassword(DEFAULT_EMPLOYEE_PASSWORD));
-        return employeeDAO.save(employee);
+        employee.setEmployeePassword(DEFAULT_EMPLOYEE_PASSWORD);
+        int employeeId = employeeDAO.saveAndReturnId(employee);
+        return employeeId > 0 && attendanceService.ensureTodayAttendanceForEmployee(employeeId);
     }
 
     public boolean updateEmployee(Employee employee) {
@@ -56,10 +57,13 @@ public class EmployeeService {
         }
 
         String storedPassword = employee.getEmployeePassword();
-        if ((storedPassword == null || storedPassword.isBlank()) && DEFAULT_EMPLOYEE_PASSWORD.equals(password)) {
-            return employee;
+        if (storedPassword == null || storedPassword.isEmpty()) {
+            if (DEFAULT_EMPLOYEE_PASSWORD.equals(password)) {
+                return employee;
+            }
+            return null;
         }
-        if (passwordMatches(password, storedPassword)) {
+        if (password.equals(storedPassword)) {
             return employee;
         }
         return null;
@@ -72,26 +76,12 @@ public class EmployeeService {
         }
 
         String storedPassword = employee.getEmployeePassword();
-        boolean defaultPasswordValid = (storedPassword == null || storedPassword.isBlank())
+        boolean defaultPasswordValid = (storedPassword == null || storedPassword.isEmpty())
             && DEFAULT_EMPLOYEE_PASSWORD.equals(oldPassword);
-        if (!defaultPasswordValid && !passwordMatches(oldPassword, storedPassword)) {
+        if (!defaultPasswordValid && !oldPassword.equals(storedPassword)) {
             return false;
         }
 
-        return employeeDAO.updateEmployeePassword(employeeId, PasswordUtil.hashPassword(newPassword));
-    }
-
-    private boolean passwordMatches(String rawPassword, String storedPassword) {
-        if (storedPassword == null || storedPassword.isBlank()) {
-            return false;
-        }
-        try {
-            if (PasswordUtil.verifyPassword(rawPassword, storedPassword)) {
-                return true;
-            }
-        } catch (Exception ignored) {
-            // Supports old plain text values if any were inserted manually.
-        }
-        return storedPassword.equals(rawPassword);
+        return employeeDAO.updateEmployeePassword(employeeId, newPassword);
     }
 }

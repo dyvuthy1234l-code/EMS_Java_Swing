@@ -78,13 +78,15 @@ public class PayrollForm extends JFrame {
         JButton updateButton = UITheme.updateButton();
         JButton deleteButton = UITheme.deleteButton();
         JButton clearButton = UITheme.clearButton();
+        JButton refreshButton = UITheme.refreshButton();
 
         addButton.addActionListener(e -> addPayroll());
         updateButton.addActionListener(e -> updatePayroll());
         deleteButton.addActionListener(e -> deletePayroll());
         clearButton.addActionListener(e -> clearForm());
+        refreshButton.addActionListener(e -> loadPayroll(payrollService.getAllPayroll()));
 
-        panel.add(UITheme.buttonRow(addButton, updateButton, deleteButton, clearButton), BorderLayout.SOUTH);
+        panel.add(UITheme.buttonRow(addButton, updateButton, deleteButton, clearButton, refreshButton), BorderLayout.SOUTH);
         return panel;
     }
 

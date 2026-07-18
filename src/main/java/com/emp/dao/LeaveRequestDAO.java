@@ -1,7 +1,7 @@
 package com.emp.dao;
 
 import com.emp.model.LeaveRequest;
-import com.emp.util.DatabaseConnection;
+import com.emp.config.DatabaseConnection;
 
 import java.sql.*;
 import java.time.LocalDate;

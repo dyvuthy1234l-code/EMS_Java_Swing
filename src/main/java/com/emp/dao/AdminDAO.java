@@ -1,7 +1,7 @@
 package com.emp.dao;
 
 import com.emp.model.Admin;
-import com.emp.util.DatabaseConnection;
+import com.emp.config.DatabaseConnection;
 
 import java.sql.*;
 import java.time.LocalDateTime;
@@ -138,6 +138,23 @@ public class AdminDAO {
             stmt.setString(1, newPassword);
             stmt.setInt(2, adminId);
 
+            return stmt.executeUpdate() > 0;
+        } catch (SQLException e) {
+            e.printStackTrace();
+            return false;
+        } finally {
+            closeResources(conn, stmt, null);
+        }
+    }
+
+    public boolean delete(int adminId) {
+        String sql = "DELETE FROM admins WHERE id = ?";
+        Connection conn = null;
+        PreparedStatement stmt = null;
+        try {
+            conn = DatabaseConnection.getConnection();
+            stmt = conn.prepareStatement(sql);
+            stmt.setInt(1, adminId);
             return stmt.executeUpdate() > 0;
         } catch (SQLException e) {
             e.printStackTrace();

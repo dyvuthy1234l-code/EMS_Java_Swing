@@ -2,7 +2,6 @@ package com.emp.service;
 
 import com.emp.dao.AdminDAO;
 import com.emp.model.Admin;
-import com.emp.util.PasswordUtil;
 
 public class AdminService {
     private static final String DEFAULT_ADMIN_USERNAME = "admin";
@@ -20,17 +19,9 @@ public class AdminService {
             }
         }
 
-        if (admin != null) {
-            String storedPassword = admin.getPassword();
-            boolean verified = PasswordUtil.verifyPassword(password, storedPassword);
-            if (!verified) {
-                verified = storedPassword != null && storedPassword.equals(password);
-            }
-
-            if (verified) {
-                this.currentAdmin = admin;
-                return admin;
-            }
+        if (admin != null && password.equals(admin.getPassword())) {
+            this.currentAdmin = admin;
+            return admin;
         }
         return null;
     }
@@ -42,7 +33,7 @@ public class AdminService {
     private Admin createDefaultAdmin() {
         Admin admin = new Admin();
         admin.setUsername(DEFAULT_ADMIN_USERNAME);
-        admin.setPassword(PasswordUtil.hashPassword(DEFAULT_ADMIN_PASSWORD));
+        admin.setPassword(DEFAULT_ADMIN_PASSWORD);
         admin.setFullName("System Administrator");
         admin.setEmail("admin@company.com");
         admin.setPhone("0123456789");
@@ -58,29 +49,14 @@ public class AdminService {
             ? currentAdmin
             : adminDAO.findById(adminId);
 
-        if (admin != null && passwordMatches(oldPassword, admin.getPassword())) {
-            String hashedPassword = PasswordUtil.hashPassword(newPassword);
-            boolean updated = adminDAO.updatePassword(adminId, hashedPassword);
+        if (admin != null && oldPassword.equals(admin.getPassword())) {
+            boolean updated = adminDAO.updatePassword(adminId, newPassword);
             if (updated && currentAdmin != null && currentAdmin.getId() == adminId) {
-                currentAdmin.setPassword(hashedPassword);
+                currentAdmin.setPassword(newPassword);
             }
             return updated;
         }
         return false;
-    }
-
-    private boolean passwordMatches(String rawPassword, String storedPassword) {
-        if (storedPassword == null) {
-            return false;
-        }
-        try {
-            if (PasswordUtil.verifyPassword(rawPassword, storedPassword)) {
-                return true;
-            }
-        } catch (Exception ignored) {
-            // Older sample data may contain plain text passwords.
-        }
-        return storedPassword.equals(rawPassword);
     }
 
     public Admin getCurrentAdmin() {

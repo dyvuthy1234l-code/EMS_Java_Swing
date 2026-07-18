@@ -54,6 +54,9 @@ CREATE TABLE employees (
     FOREIGN KEY (position_id) REFERENCES positions(id) ON DELETE SET NULL
 );
 
+-- Safe migration for databases created before employee self-service login.
+ALTER TABLE employees ADD COLUMN IF NOT EXISTS employee_password VARCHAR(255);
+
 -- Attendance table
 CREATE TABLE attendance (
     id INT PRIMARY KEY AUTO_INCREMENT,
@@ -62,9 +65,13 @@ CREATE TABLE attendance (
     check_in TIME,
     check_out TIME,
     status ENUM('PRESENT', 'ABSENT', 'LATE', 'HALF_DAY') DEFAULT 'PRESENT',
+    working_hours DECIMAL(5,2) NOT NULL DEFAULT 0,
     FOREIGN KEY (employee_id) REFERENCES employees(id) ON DELETE CASCADE,
     UNIQUE KEY unique_attendance (employee_id, attendance_date)
 );
+
+-- Safe migration for databases created by earlier versions of this project.
+ALTER TABLE attendance ADD COLUMN IF NOT EXISTS working_hours DECIMAL(5,2) NOT NULL DEFAULT 0;
 
 -- Leave Requests table
 CREATE TABLE leave_requests (
