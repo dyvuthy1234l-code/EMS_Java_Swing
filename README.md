@@ -71,6 +71,95 @@ Entry point របស់ app គឺ:
 src/main/java/com/emp/Main.java
 ```
 
+## Build JAR, App Image និង Windows EXE
+
+Project នេះមាន Maven profiles និង scripts សម្រាប់ production package:
+
+```powershell
+mvn -Ppackage-jar clean package
+mvn -Ppackage-app-image clean verify
+mvn -Ppackage-exe clean verify
+```
+
+Script សម្រាប់ Windows:
+
+```powershell
+.\build.ps1 -Target jar
+.\build.ps1 -Target app-image
+.\build.ps1 -Target exe
+```
+
+ឬប្រើ batch file:
+
+```bat
+build.bat jar
+build.bat app-image
+build.bat exe
+```
+
+បង្កើត release folder:
+
+```bat
+release.bat
+```
+
+បើ Maven dependencies/plugins បាន download រួច ហើយ network ត្រូវបាន block អាច build offline:
+
+```bat
+build.bat exe offline
+release.bat offline
+```
+
+Output សំខាន់ៗ:
+
+- Fat executable JAR: `target/employee-management-system-1.0.0.jar`
+- jpackage output: `target/jpackage/`
+- release output: `release/`
+
+Manifest របស់ JAR ត្រូវបានកំណត់ជា:
+
+```text
+Main-Class: com.emp.Main
+```
+
+Maven Shade Plugin ត្រូវបាន configure ដើម្បីបង្កើត fat JAR និងលុប signature files ទាំងនេះចេញពី dependency JAR:
+
+```text
+META-INF/*.SF
+META-INF/*.RSA
+META-INF/*.DSA
+```
+
+ការលុបនេះជួយជៀសវាង error:
+
+```text
+Invalid signature file digest for Manifest main attributes
+```
+
+### WiX Toolset សម្រាប់ EXE Installer
+
+`jpackage --type exe` នៅលើ Windows ត្រូវការ WiX Toolset។ ពិនិត្យថាមាន WiX ឬអត់:
+
+```powershell
+Get-Command wix,candle,light -ErrorAction SilentlyContinue
+```
+
+បើ WiX មិនមាន `build.ps1 -Target exe` និង `release.bat` នឹងបង្កើត `app-image` ជំនួស ដើម្បីកុំឲ្យ build បរាជ័យ។ បើចង់បាន `.exe` installer ពេញលេញ សូមដំឡើង WiX Toolset ហើយបើក terminal ថ្មី មុន run:
+
+```powershell
+.\build.ps1 -Target exe
+```
+
+### Application Icon
+
+បើមាន icon `.ico` សូមដាក់នៅទីតាំងនេះ:
+
+```text
+src/main/resources/img/app.ico
+```
+
+ពេល build ដោយ `jpackage` script នឹងយក icon នេះដោយស្វ័យប្រវត្តិ។ បើមិនមាន icon វានឹង build បន្តដោយប្រើ default icon។
+
 ## Default Login
 
 Admin:
