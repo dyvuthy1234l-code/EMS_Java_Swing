@@ -19,7 +19,8 @@ import java.util.List;
 /** JDBC DAO for the attendance table. */
 public class AttendanceDAO {
     private static final String SELECT_WITH_EMPLOYEE =
-        "SELECT a.*, CONCAT(e.first_name, ' ', e.last_name) AS employee_name " +
+        "SELECT a.*, e.employee_code AS employee_code, " +
+        "CONCAT(e.first_name, ' ', e.last_name) AS employee_name " +
         "FROM attendance a JOIN employees e ON e.id = a.employee_id ";
 
     public List<Attendance> findAll() {
@@ -138,10 +139,10 @@ public class AttendanceDAO {
         return records;
     }
 
-    private Attendance findOne(String sql, int employeeIdOrId, LocalDate date) {
+    private Attendance findOne(String sql, int attendanceIdOrEmployeeId, LocalDate date) {
         try (Connection connection = DatabaseConnection.getConnection();
              PreparedStatement statement = connection.prepareStatement(sql)) {
-            statement.setInt(1, employeeIdOrId);
+            statement.setInt(1, attendanceIdOrEmployeeId);
             if (date != null) statement.setDate(2, Date.valueOf(date));
             try (ResultSet result = statement.executeQuery()) {
                 return result.next() ? map(result) : null;
@@ -165,9 +166,11 @@ public class AttendanceDAO {
     }
 
     private BigDecimal calculateWorkingHours(Attendance attendance) {
-        if (attendance.getCheckIn() == null || attendance.getCheckOut() == null) return BigDecimal.ZERO;
-        long minutes = Duration.between(attendance.getCheckIn(), attendance.getCheckOut()).toMinutes();
-        return BigDecimal.valueOf(minutes).divide(BigDecimal.valueOf(60), 2, java.math.RoundingMode.HALF_UP);
+        if (attendance.getCheckIn() == null || attendance.getCheckOut() == null) return BigDecimal.ZERO.setScale(2);
+        Duration duration = Duration.between(attendance.getCheckIn(), attendance.getCheckOut());
+        if (duration.isNegative()) return BigDecimal.ZERO.setScale(2);
+        return BigDecimal.valueOf(duration.toSeconds())
+            .divide(BigDecimal.valueOf(3600), 2, java.math.RoundingMode.HALF_UP);
     }
 
     private Attendance map(ResultSet result) throws SQLException {
@@ -180,7 +183,9 @@ public class AttendanceDAO {
         attendance.setCheckIn(checkIn == null ? null : checkIn.toLocalTime());
         attendance.setCheckOut(checkOut == null ? null : checkOut.toLocalTime());
         attendance.setStatus(result.getString("status"));
-        attendance.setWorkingHours(result.getBigDecimal("working_hours"));
+        BigDecimal workingHours = result.getBigDecimal("working_hours");
+        attendance.setWorkingHours(workingHours == null ? BigDecimal.ZERO.setScale(2) : workingHours.setScale(2));
+        attendance.setEmployeeCode(result.getString("employee_code"));
         attendance.setEmployeeName(result.getString("employee_name"));
         return attendance;
     }

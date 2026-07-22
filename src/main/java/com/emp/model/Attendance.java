@@ -14,6 +14,7 @@ public class Attendance {
     private BigDecimal workingHours = BigDecimal.ZERO;
 
     // Additional field for display
+    private String employeeCode;
     private String employeeName;
 
     public Attendance() {}
@@ -51,6 +52,9 @@ public class Attendance {
     public void setWorkingHours(BigDecimal workingHours) {
         this.workingHours = workingHours == null ? BigDecimal.ZERO : workingHours;
     }
+
+    public String getEmployeeCode() { return employeeCode; }
+    public void setEmployeeCode(String employeeCode) { this.employeeCode = employeeCode; }
 
     public String getEmployeeName() { return employeeName; }
     public void setEmployeeName(String employeeName) { this.employeeName = employeeName; }

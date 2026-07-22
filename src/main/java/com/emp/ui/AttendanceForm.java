@@ -17,12 +17,13 @@ import java.util.List;
 public class AttendanceForm extends JFrame {
     private final AttendanceService attendanceService = new AttendanceService();
     private final EmployeeService employeeService = new EmployeeService();
+    private final Runnable employeeChangeListener = this::refreshAfterEmployeeChange;
 
     private JTextField idField;
     private JTextField dateField;
     private JTextField checkInField;
     private JTextField checkOutField;
-    private JComboBox<String> employeeCombo;
+    private JComboBox<Employee> employeeCombo;
     private JComboBox<String> statusCombo;
     private JTable table;
     private DefaultTableModel tableModel;
@@ -34,8 +35,8 @@ public class AttendanceForm extends JFrame {
         setSize(960, 640);
         setMinimumSize(new Dimension(820, 540));
         initComponents();
+        EmployeeService.addEmployeeChangeListener(employeeChangeListener);
         loadEmployees();
-        attendanceService.ensureTodayAttendanceForAllEmployees();
         refreshAttendance();
     }
 
@@ -62,6 +63,19 @@ public class AttendanceForm extends JFrame {
         idField.setEditable(false);
         UITheme.styleField(idField);
         employeeCombo = new JComboBox<>();
+        employeeCombo.setRenderer(new DefaultListCellRenderer() {
+            @Override
+            public Component getListCellRendererComponent(JList<?> list, Object value, int index,
+                                                           boolean isSelected, boolean cellHasFocus) {
+                super.getListCellRendererComponent(list, value, index, isSelected, cellHasFocus);
+                if (value instanceof Employee employee) {
+                    setText(employee.getId() + " - " + employee.getEmployeeCode() + " - " + employee.getFullName());
+                } else {
+                    setText("");
+                }
+                return this;
+            }
+        });
         UITheme.styleCombo(employeeCombo);
         dateField = new JTextField(LocalDate.now().toString());
         UITheme.styleField(dateField);
@@ -80,6 +94,7 @@ public class AttendanceForm extends JFrame {
         addField(fields, "Check Out (HH:mm)", checkOutField, 2, 2);
         panel.add(fields, BorderLayout.CENTER);
 
+        JButton addButton = UITheme.addButton();
         JButton checkInButton = UITheme.successButton("Check In");
         JButton checkOutButton = UITheme.primaryButton("Check Out");
         JButton updateButton = UITheme.updateButton();
@@ -87,6 +102,7 @@ public class AttendanceForm extends JFrame {
         JButton clearButton = UITheme.clearButton();
         JButton refreshButton = UITheme.refreshButton();
 
+        addButton.addActionListener(e -> addAttendance());
         checkInButton.addActionListener(e -> checkInSelectedEmployee());
         checkOutButton.addActionListener(e -> checkOutSelectedEmployee());
         updateButton.addActionListener(e -> updateAttendance());
@@ -94,7 +110,7 @@ public class AttendanceForm extends JFrame {
         clearButton.addActionListener(e -> clearForm());
         refreshButton.addActionListener(e -> refreshAttendance());
 
-        panel.add(UITheme.buttonRow(checkInButton, checkOutButton, updateButton, deleteButton, clearButton, refreshButton), BorderLayout.SOUTH);
+        panel.add(UITheme.buttonRow(addButton, checkInButton, checkOutButton, updateButton, deleteButton, clearButton, refreshButton), BorderLayout.SOUTH);
         return panel;
     }
 
@@ -108,7 +124,10 @@ public class AttendanceForm extends JFrame {
 
         panel.add(UITheme.listHeader("Attendance List", UITheme.searchBar(searchField, searchButton)), BorderLayout.NORTH);
 
-        tableModel = new DefaultTableModel(new String[]{"ID", "Employee", "Date", "Check In", "Check Out", "Working Hours", "Status"}, 0) {
+        tableModel = new DefaultTableModel(new String[]{
+            "Attendance ID", "Employee Code", "Employee Name", "Attendance Date",
+            "Check In", "Check Out", "Working Hours", "Status"
+        }, 0) {
             @Override
             public boolean isCellEditable(int row, int column) {
                 return false;
@@ -121,10 +140,10 @@ public class AttendanceForm extends JFrame {
                 int row = table.convertRowIndexToModel(table.getSelectedRow());
                 idField.setText(tableModel.getValueAt(row, 0).toString());
                 selectEmployee(tableModel.getValueAt(row, 1).toString());
-                dateField.setText(tableModel.getValueAt(row, 2).toString());
-                checkInField.setText(valueAt(row, 3));
-                checkOutField.setText(valueAt(row, 4));
-                statusCombo.setSelectedItem(tableModel.getValueAt(row, 6).toString());
+                dateField.setText(tableModel.getValueAt(row, 3).toString());
+                checkInField.setText(valueAt(row, 4));
+                checkOutField.setText(valueAt(row, 5));
+                statusCombo.setSelectedItem(tableModel.getValueAt(row, 7).toString());
             }
         });
 
@@ -140,22 +159,29 @@ public class AttendanceForm extends JFrame {
     private void loadEmployees() {
         employeeCombo.removeAllItems();
         for (Employee employee : employeeService.getAllEmployees()) {
-            employeeCombo.addItem(employee.getId() + " - " + employee.getFullName());
+            employeeCombo.addItem(employee);
         }
     }
 
     private void loadAttendance(List<Attendance> records) {
         tableModel.setRowCount(0);
         for (Attendance attendance : records) {
-            tableModel.addRow(new Object[]{
-                attendance.getId(),
-                attendance.getEmployeeName(),
-                attendance.getAttendanceDate(),
-                attendance.getCheckIn(),
-                attendance.getCheckOut(),
-                attendance.getWorkingHours(),
-                attendance.getStatus()
-            });
+            addAttendanceRow(attendance);
+        }
+    }
+
+    private void addAttendance() {
+        Attendance attendance = buildAttendance(false);
+        if (attendance == null) return;
+
+        if (attendanceService.saveAttendance(attendance)) {
+            JOptionPane.showMessageDialog(this, "Attendance added successfully");
+            refreshAttendance();
+            clearForm();
+        } else {
+            JOptionPane.showMessageDialog(this,
+                "Attendance already exists for this employee and date, or the details are invalid.",
+                "Error", JOptionPane.ERROR_MESSAGE);
         }
     }
 
@@ -197,19 +223,25 @@ public class AttendanceForm extends JFrame {
         }
         tableModel.setRowCount(0);
         for (Attendance attendance : attendanceService.getAllAttendance()) {
-            String rowText = (attendance.getEmployeeName() + " " + attendance.getAttendanceDate() + " " + attendance.getStatus()).toLowerCase();
+            String rowText = (attendance.getEmployeeCode() + " " + attendance.getEmployeeName() + " "
+                + attendance.getAttendanceDate() + " " + attendance.getStatus()).toLowerCase();
             if (rowText.contains(lower)) {
-                tableModel.addRow(new Object[]{
-                    attendance.getId(),
-                    attendance.getEmployeeName(),
-                    attendance.getAttendanceDate(),
-                    attendance.getCheckIn(),
-                    attendance.getCheckOut(),
-                    attendance.getWorkingHours(),
-                    attendance.getStatus()
-                });
+                addAttendanceRow(attendance);
             }
         }
+    }
+
+    private void addAttendanceRow(Attendance attendance) {
+        tableModel.addRow(new Object[]{
+            attendance.getId(),
+            attendance.getEmployeeCode(),
+            attendance.getEmployeeName(),
+            attendance.getAttendanceDate(),
+            attendance.getCheckIn(),
+            attendance.getCheckOut(),
+            attendance.getWorkingHours().toPlainString(),
+            attendance.getStatus()
+        });
     }
 
     private Attendance buildAttendance(boolean updating) {
@@ -232,7 +264,7 @@ public class AttendanceForm extends JFrame {
     }
 
     private boolean validateForm() {
-        if (employeeCombo.getSelectedItem() == null) {
+        if (employeeCombo.getSelectedItem() == null || comboId(employeeCombo) <= 0) {
             JOptionPane.showMessageDialog(this, "Employee is required", "Error", JOptionPane.ERROR_MESSAGE);
             return false;
         }
@@ -241,14 +273,19 @@ public class AttendanceForm extends JFrame {
             return false;
         }
         try {
+            LocalDate.parse(dateField.getText().trim());
             LocalTime checkIn = parseTime(checkInField.getText());
             LocalTime checkOut = parseTime(checkOutField.getText());
+            if (checkOut != null && checkIn == null) {
+                JOptionPane.showMessageDialog(this, "Check In is required before Check Out", "Error", JOptionPane.ERROR_MESSAGE);
+                return false;
+            }
             if (checkIn != null && checkOut != null && checkOut.isBefore(checkIn)) {
                 JOptionPane.showMessageDialog(this, "Check Out cannot be before Check In", "Error", JOptionPane.ERROR_MESSAGE);
                 return false;
             }
         } catch (DateTimeParseException ex) {
-            JOptionPane.showMessageDialog(this, "Please enter time as HH:mm or HH:mm:ss", "Error", JOptionPane.ERROR_MESSAGE);
+            JOptionPane.showMessageDialog(this, "Please enter a valid date (YYYY-MM-DD) and time as HH:mm or HH:mm:ss", "Error", JOptionPane.ERROR_MESSAGE);
             return false;
         }
         return true;
@@ -263,7 +300,6 @@ public class AttendanceForm extends JFrame {
         statusCombo.setSelectedIndex(0);
         table.clearSelection();
         searchField.setText("");
-        refreshAttendance();
     }
 
     private void checkInSelectedEmployee() {
@@ -277,7 +313,7 @@ public class AttendanceForm extends JFrame {
             refreshAttendance();
             clearForm();
         } else {
-            JOptionPane.showMessageDialog(this, "Check In failed. Employee may already be checked in today.", "Error", JOptionPane.ERROR_MESSAGE);
+            JOptionPane.showMessageDialog(this, "Check In failed. Please verify the selected employee and try again.", "Error", JOptionPane.ERROR_MESSAGE);
         }
     }
 
@@ -287,28 +323,46 @@ public class AttendanceForm extends JFrame {
             return;
         }
         int employeeId = comboId(employeeCombo);
+        Attendance today = attendanceService.getEmployeeAttendanceByDate(employeeId, LocalDate.now());
+        if (today == null || today.getCheckIn() == null) {
+            JOptionPane.showMessageDialog(this, "Check Out requires a Check In for today.", "Error", JOptionPane.ERROR_MESSAGE);
+            return;
+        }
+        if (LocalTime.now().isBefore(today.getCheckIn())) {
+            JOptionPane.showMessageDialog(this, "Check Out cannot be before Check In.", "Error", JOptionPane.ERROR_MESSAGE);
+            return;
+        }
         if (attendanceService.checkOut(employeeId)) {
             JOptionPane.showMessageDialog(this, "Check Out recorded successfully");
             refreshAttendance();
             clearForm();
         } else {
-            JOptionPane.showMessageDialog(this, "Check Out failed. Employee may not be checked in or already checked out.", "Error", JOptionPane.ERROR_MESSAGE);
+            JOptionPane.showMessageDialog(this, "Check Out failed. Please verify today's attendance and try again.", "Error", JOptionPane.ERROR_MESSAGE);
         }
     }
 
     private void refreshAttendance() {
-        attendanceService.ensureTodayAttendanceForAllEmployees();
+        loadEmployees();
         loadAttendance(attendanceService.getAllAttendance());
     }
 
-    private int comboId(JComboBox<String> combo) {
-        String value = (String) combo.getSelectedItem();
-        return value == null || value.isEmpty() ? 0 : Integer.parseInt(value.split(" - ")[0]);
+    private void refreshAfterEmployeeChange() {
+        if (SwingUtilities.isEventDispatchThread()) {
+            refreshAttendance();
+        } else {
+            SwingUtilities.invokeLater(this::refreshAttendance);
+        }
     }
 
-    private void selectEmployee(String name) {
+    private int comboId(JComboBox<Employee> combo) {
+        Employee employee = (Employee) combo.getSelectedItem();
+        return employee == null ? 0 : employee.getId();
+    }
+
+    private void selectEmployee(String employeeCode) {
         for (int i = 0; i < employeeCombo.getItemCount(); i++) {
-            if (employeeCombo.getItemAt(i).contains(name)) {
+            Employee employee = employeeCombo.getItemAt(i);
+            if (employee != null && employeeCode.equals(employee.getEmployeeCode())) {
                 employeeCombo.setSelectedIndex(i);
                 return;
             }

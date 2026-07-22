@@ -4,11 +4,23 @@ import com.emp.dao.EmployeeDAO;
 import com.emp.model.Employee;
 
 import java.util.List;
+import java.util.concurrent.CopyOnWriteArrayList;
 
 public class EmployeeService {
     private static final String DEFAULT_EMPLOYEE_PASSWORD = "123456";
-    private EmployeeDAO employeeDAO = new EmployeeDAO();
-    private AttendanceService attendanceService = new AttendanceService();
+    private static final CopyOnWriteArrayList<Runnable> EMPLOYEE_CHANGE_LISTENERS = new CopyOnWriteArrayList<>();
+    private final EmployeeDAO employeeDAO = new EmployeeDAO();
+    private final AttendanceService attendanceService = new AttendanceService();
+
+    public static void addEmployeeChangeListener(Runnable listener) {
+        if (listener != null) {
+            EMPLOYEE_CHANGE_LISTENERS.addIfAbsent(listener);
+        }
+    }
+
+    public static void removeEmployeeChangeListener(Runnable listener) {
+        EMPLOYEE_CHANGE_LISTENERS.remove(listener);
+    }
 
     public List<Employee> getAllEmployees() {
         return employeeDAO.findAll();
@@ -35,15 +47,28 @@ public class EmployeeService {
         }
         employee.setEmployeePassword(DEFAULT_EMPLOYEE_PASSWORD);
         int employeeId = employeeDAO.saveAndReturnId(employee);
-        return employeeId > 0 && attendanceService.ensureTodayAttendanceForEmployee(employeeId);
+        if (employeeId <= 0) {
+            return false;
+        }
+        attendanceService.ensureTodayAttendanceForEmployee(employeeId);
+        notifyEmployeeChanged();
+        return true;
     }
 
     public boolean updateEmployee(Employee employee) {
-        return employeeDAO.update(employee);
+        boolean updated = employeeDAO.update(employee);
+        if (updated) {
+            notifyEmployeeChanged();
+        }
+        return updated;
     }
 
     public boolean deleteEmployee(int id) {
-        return employeeDAO.delete(id);
+        boolean deleted = employeeDAO.delete(id);
+        if (deleted) {
+            notifyEmployeeChanged();
+        }
+        return deleted;
     }
 
     public int countAllEmployees() {
@@ -83,5 +108,15 @@ public class EmployeeService {
         }
 
         return employeeDAO.updateEmployeePassword(employeeId, newPassword);
+    }
+
+    private void notifyEmployeeChanged() {
+        for (Runnable listener : EMPLOYEE_CHANGE_LISTENERS) {
+            try {
+                listener.run();
+            } catch (RuntimeException ignored) {
+                // A stale UI listener must not change the employee operation result.
+            }
+        }
     }
 }
