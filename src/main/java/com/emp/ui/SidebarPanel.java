@@ -12,21 +12,22 @@ import java.util.function.Consumer;
 
 public class SidebarPanel extends JPanel {
     private static final String[][] MENU_ITEMS = {
-        {"dashboard", "Dashboard"},
-        {"employees", "Employees"},
-        {"departments", "Departments"},
-        {"positions", "Positions"},
-        {"attendance", "Attendance"},
-        {"leave", "Leave Requests"},
-        {"payroll", "Salary"},
-        {"reports", "Reports"}
+            { "dashboard", "Dashboard" },
+            { "employees", "Employees" },
+            { "departments", "Departments" },
+            { "positions", "Positions" },
+            { "attendance", "Attendance" },
+            { "leave", "Leave Requests" },
+            { "payroll", "Salary" },
+            { "reports", "Reports" }
     };
 
     private final Map<String, JButton> buttons = new LinkedHashMap<>();
 
     public SidebarPanel(Admin admin, Consumer<String> navigator, Runnable logoutAction) {
         setLayout(new BorderLayout());
-        // បានបង្កើនទំហំទទឹងពី 220 ទៅ 250 ដើម្បីកុំឲ្យដាច់អក្សរ (ឧទាហរណ៍៖ Leave Requests)
+        // បានបង្កើនទំហំទទឹងពី 220 ទៅ 250 ដើម្បីកុំឲ្យដាច់អក្សរ (ឧទាហរណ៍៖ Leave
+        // Requests)
         setPreferredSize(new Dimension(250, 0));
         setBackground(UITheme.PRIMARY);
         setBorder(new EmptyBorder(22, 16, 22, 16));
@@ -35,19 +36,19 @@ public class SidebarPanel extends JPanel {
         content.setOpaque(false);
         content.setLayout(new BoxLayout(content, BoxLayout.Y_AXIS));
 
-// JLabel logo = UITheme.circularLogo("/img/school_logo-removebg-preview.png", 72);
+        JLabel logo = UITheme.circularLogo("/img/school_logo-removebg-preview.png", 72);
 
-// if (logo != null) {
-//     logo.setAlignmentX(Component.CENTER_ALIGNMENT);
+        if (logo != null) {
+            logo.setAlignmentX(Component.CENTER_ALIGNMENT);
 
-//     Box logoRow = Box.createHorizontalBox();
-//     logoRow.add(Box.createHorizontalGlue());
-//     logoRow.add(logo);
-//     logoRow.add(Box.createHorizontalGlue());
+            Box logoRow = Box.createHorizontalBox();
+            logoRow.add(Box.createHorizontalGlue());
+            logoRow.add(logo);
+            logoRow.add(Box.createHorizontalGlue());
 
-//     content.add(logoRow);
-//     content.add(Box.createVerticalStrut(14));
-// }
+            content.add(logoRow);
+            content.add(Box.createVerticalStrut(14));
+        }
 
         JLabel title = new JLabel("EMS");
         title.setFont(new Font("Segoe UI", Font.BOLD, 22));
@@ -108,9 +109,8 @@ public class SidebarPanel extends JPanel {
             JButton button = entry.getValue();
             button.setBackground(active ? UITheme.SECONDARY : UITheme.PRIMARY);
             button.setBorder(BorderFactory.createCompoundBorder(
-                new LineBorder(active ? Color.WHITE : new Color(255, 255, 255, 70), 1, true),
-                new EmptyBorder(9, 14, 9, 14)
-            ));
+                    new LineBorder(active ? Color.WHITE : new Color(255, 255, 255, 70), 1, true),
+                    new EmptyBorder(9, 14, 9, 14)));
         }
     }
 
@@ -139,9 +139,8 @@ public class SidebarPanel extends JPanel {
         button.setForeground(Color.WHITE);
         button.setFocusPainted(false);
         button.setBorder(BorderFactory.createCompoundBorder(
-            new LineBorder(new Color(255, 255, 255, 70), 1, true),
-            new EmptyBorder(9, 14, 9, 14)
-        ));
+                new LineBorder(new Color(255, 255, 255, 70), 1, true),
+                new EmptyBorder(9, 14, 9, 14)));
         button.setContentAreaFilled(false);
         button.setBorderPainted(true);
         button.setOpaque(false);
