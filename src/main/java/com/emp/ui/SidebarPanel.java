@@ -35,16 +35,19 @@ public class SidebarPanel extends JPanel {
         content.setOpaque(false);
         content.setLayout(new BoxLayout(content, BoxLayout.Y_AXIS));
 
-        JLabel logo = UITheme.circularLogo("/img/school_logo.jpg", 72);
-        if (logo != null) {
-            Box logoRow = Box.createHorizontalBox();
-            logoRow.setAlignmentX(Component.CENTER_ALIGNMENT);
-            logoRow.add(Box.createHorizontalGlue());
-            logoRow.add(logo);
-            logoRow.add(Box.createHorizontalGlue());
-            content.add(logoRow);
-            content.add(Box.createVerticalStrut(14));
-        }
+// JLabel logo = UITheme.circularLogo("/img/school_logo-removebg-preview.png", 72);
+
+// if (logo != null) {
+//     logo.setAlignmentX(Component.CENTER_ALIGNMENT);
+
+//     Box logoRow = Box.createHorizontalBox();
+//     logoRow.add(Box.createHorizontalGlue());
+//     logoRow.add(logo);
+//     logoRow.add(Box.createHorizontalGlue());
+
+//     content.add(logoRow);
+//     content.add(Box.createVerticalStrut(14));
+// }
 
         JLabel title = new JLabel("EMS");
         title.setFont(new Font("Segoe UI", Font.BOLD, 22));

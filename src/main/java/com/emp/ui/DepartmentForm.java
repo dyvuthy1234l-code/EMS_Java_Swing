@@ -78,6 +78,7 @@ public class DepartmentForm extends JFrame {
         JButton searchButton = UITheme.searchButton();
         searchButton.addActionListener(e -> searchDepartments());
         searchField.addActionListener(e -> searchDepartments());
+        UITheme.installLiveSearch(searchField, this::searchDepartments);
 
         panel.add(UITheme.listHeader("Department List", UITheme.searchBar(searchField, searchButton)), BorderLayout.NORTH);
 
@@ -121,7 +122,7 @@ public class DepartmentForm extends JFrame {
         department.setDescription("");
 
         if (departmentService.saveDepartment(department)) {
-            JOptionPane.showMessageDialog(this, "Department added successfully");
+            UITheme.showSuccess(this, "Department added successfully");
             loadDepartments(departmentService.getAllDepartments());
             clearForm();
         } else {
@@ -142,7 +143,7 @@ public class DepartmentForm extends JFrame {
         department.setDescription("");
 
         if (departmentService.updateDepartment(department)) {
-            JOptionPane.showMessageDialog(this, "Department updated successfully");
+            UITheme.showSuccess(this, "Department updated successfully");
             loadDepartments(departmentService.getAllDepartments());
             clearForm();
         } else {
@@ -158,9 +159,11 @@ public class DepartmentForm extends JFrame {
 
         int confirm = JOptionPane.showConfirmDialog(this, "Delete selected department?", "Confirm", JOptionPane.YES_NO_OPTION);
         if (confirm == JOptionPane.YES_OPTION && departmentService.deleteDepartment(Integer.parseInt(idField.getText()))) {
-            JOptionPane.showMessageDialog(this, "Department deleted successfully");
+            UITheme.showSuccess(this, "Department deleted successfully");
             loadDepartments(departmentService.getAllDepartments());
             clearForm();
+        } else if (confirm == JOptionPane.YES_OPTION) {
+            UITheme.showError(this, "Unable to delete department. It may be used by an employee.");
         }
     }
 
@@ -184,6 +187,7 @@ public class DepartmentForm extends JFrame {
         table.clearSelection();
         searchField.setText("");
         loadDepartments(departmentService.getAllDepartments());
+        nameField.requestFocusInWindow();
     }
 
     private boolean validateForm() {

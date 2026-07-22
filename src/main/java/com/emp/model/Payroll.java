@@ -15,6 +15,8 @@ public class Payroll {
 
     // Additional field for display
     private String employeeName;
+    private String departmentName;
+    private String positionName;
 
     public Payroll() {}
 
@@ -57,4 +59,10 @@ public class Payroll {
 
     public String getEmployeeName() { return employeeName; }
     public void setEmployeeName(String employeeName) { this.employeeName = employeeName; }
+
+    public String getDepartmentName() { return departmentName; }
+    public void setDepartmentName(String departmentName) { this.departmentName = departmentName; }
+
+    public String getPositionName() { return positionName; }
+    public void setPositionName(String positionName) { this.positionName = positionName; }
 }

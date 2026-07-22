@@ -14,6 +14,7 @@ public class AppShellFrame extends JFrame {
     private final Map<String, JPanel> loadedCards = new HashMap<>();
     private final SidebarPanel sidebar;
     private EmployeeForm employeeForm;
+    private DashboardForm dashboardForm;
 
     public AppShellFrame(Admin admin) {
         this.admin = admin;
@@ -42,6 +43,9 @@ public class AppShellFrame extends JFrame {
         }
         if ("employees".equals(key) && employeeForm != null) {
             employeeForm.refreshData();
+        }
+        if ("dashboard".equals(key) && dashboardForm != null) {
+            dashboardForm.refreshDashboard();
         }
         cardLayout.show(cards, key);
     }
@@ -76,7 +80,8 @@ public class AppShellFrame extends JFrame {
                 break;
             case "dashboard":
             default:
-                frame = new DashboardForm();
+                dashboardForm = new DashboardForm();
+                frame = dashboardForm;
                 break;
         }
 

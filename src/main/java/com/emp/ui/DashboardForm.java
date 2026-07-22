@@ -5,6 +5,7 @@ import com.emp.service.AttendanceService;
 import com.emp.service.DepartmentService;
 import com.emp.service.EmployeeService;
 import com.emp.service.LeaveRequestService;
+import com.emp.service.PayrollService;
 
 import javax.swing.*;
 import javax.swing.table.DefaultTableModel;
@@ -17,11 +18,13 @@ public class DashboardForm extends JFrame {
     private final DepartmentService departmentService = new DepartmentService();
     private final AttendanceService attendanceService = new AttendanceService();
     private final LeaveRequestService leaveRequestService = new LeaveRequestService();
+    private final PayrollService payrollService = new PayrollService();
 
     private JLabel employeeCountLabel;
     private JLabel departmentCountLabel;
     private JLabel attendanceCountLabel;
     private JLabel pendingLeaveLabel;
+    private JLabel payrollCountLabel;
     private DefaultTableModel recentEmployeeModel;
 
     public DashboardForm() {
@@ -34,7 +37,7 @@ public class DashboardForm extends JFrame {
 
     private void initComponents() {
         JPanel page = UITheme.page();
-        page.add(UITheme.title("Dashboard"), BorderLayout.NORTH);
+        page.add(buildHeader(), BorderLayout.NORTH);
 
         JPanel content = new JPanel(new BorderLayout(0, 14));
         content.setOpaque(false);
@@ -45,22 +48,34 @@ public class DashboardForm extends JFrame {
         setContentPane(page);
     }
 
+    private JPanel buildHeader() {
+        JPanel header = new JPanel(new BorderLayout());
+        header.setOpaque(false);
+        header.add(UITheme.title("Dashboard"), BorderLayout.WEST);
+        JButton refreshButton = UITheme.refreshButton();
+        refreshButton.addActionListener(e -> refreshDashboard());
+        header.add(refreshButton, BorderLayout.EAST);
+        return header;
+    }
+
     private JPanel buildSummaryPanel() {
         JPanel panel = UITheme.panel();
         panel.add(UITheme.section("System Overview"), BorderLayout.NORTH);
 
-        JPanel cards = new JPanel(new GridLayout(1, 4, 12, 0));
+        JPanel cards = new JPanel(new GridLayout(1, 5, 12, 0));
         cards.setOpaque(false);
 
         employeeCountLabel = valueLabel();
         departmentCountLabel = valueLabel();
         attendanceCountLabel = valueLabel();
         pendingLeaveLabel = valueLabel();
+        payrollCountLabel = valueLabel();
 
         cards.add(summaryCard("Employees", employeeCountLabel, new Color(225, 239, 254), new Color(24, 76, 120)));
         cards.add(summaryCard("Departments", departmentCountLabel, new Color(230, 245, 233), new Color(27, 94, 32)));
         cards.add(summaryCard("Attendance Today", attendanceCountLabel, new Color(254, 243, 199), new Color(143, 89, 2)));
         cards.add(summaryCard("Pending Leave", pendingLeaveLabel, new Color(243, 232, 255), new Color(74, 20, 140)));
+        cards.add(summaryCard("Payroll Records", payrollCountLabel, new Color(254, 231, 235), new Color(136, 14, 79)));
 
         panel.add(cards, BorderLayout.CENTER);
         return panel;
@@ -113,6 +128,7 @@ public class DashboardForm extends JFrame {
         departmentCountLabel.setText(String.valueOf(departmentService.getAllDepartments().size()));
         attendanceCountLabel.setText(String.valueOf(attendanceService.countTodayAttendance()));
         pendingLeaveLabel.setText(String.valueOf(leaveRequestService.countPendingLeaveRequests()));
+        payrollCountLabel.setText(String.valueOf(payrollService.getAllPayroll().size()));
 
         recentEmployeeModel.setRowCount(0);
         int limit = Math.min(8, employees.size());
@@ -127,6 +143,14 @@ public class DashboardForm extends JFrame {
                 employee.getPositionName(),
                 formatSalary(employee.getSalary())
             });
+        }
+    }
+
+    public void refreshDashboard() {
+        try {
+            loadDashboardData();
+        } catch (RuntimeException ex) {
+            UITheme.showError(this, "Unable to refresh dashboard data. Please check the database connection.");
         }
     }
 

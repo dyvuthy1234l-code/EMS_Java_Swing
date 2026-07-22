@@ -124,18 +124,21 @@ public class LeaveForm extends JFrame {
         JButton approveButton = UITheme.successButton("Approve");
         JButton rejectButton = UITheme.dangerButton("Reject");
         JButton updateButton = UITheme.primaryButton("Update");
+        JButton deleteButton = UITheme.deleteButton();
         JButton clearButton = UITheme.neutralButton("Clear");
         JButton refreshButton = UITheme.refreshButton();
 
         approveButton.addActionListener(e -> approveLeave());
         rejectButton.addActionListener(e -> rejectLeave());
         updateButton.addActionListener(e -> updateLeave());
+        deleteButton.addActionListener(e -> deleteLeave());
         clearButton.addActionListener(e -> clearForm());
         refreshButton.addActionListener(e -> loadLeaveRequests());
 
         buttonPanel.add(approveButton);
         buttonPanel.add(rejectButton);
         buttonPanel.add(updateButton);
+        buttonPanel.add(deleteButton);
         buttonPanel.add(clearButton);
         buttonPanel.add(refreshButton);
 
@@ -151,14 +154,15 @@ public class LeaveForm extends JFrame {
         JButton searchButton = UITheme.searchButton();
         searchButton.addActionListener(e -> searchLeave());
         searchField.addActionListener(e -> searchLeave());
+        UITheme.installLiveSearch(searchField, this::searchLeave);
 
         tableCard.add(UITheme.listHeader("All Leave Requests", UITheme.searchBar(searchField, searchButton)), BorderLayout.NORTH);
 
         tableModel = new DefaultTableModel(new String[]{"ID", "Employee", "Leave Type", "Start Date", "End Date", "Reason", "Status"}, 0);
         table = new JTable(tableModel);
         table.getSelectionModel().addListSelectionListener(e -> {
-            if (!table.getSelectionModel().isSelectionEmpty()) {
-                int row = table.getSelectedRow();
+            if (!e.getValueIsAdjusting() && !table.getSelectionModel().isSelectionEmpty()) {
+                int row = table.convertRowIndexToModel(table.getSelectedRow());
                 loadLeaveToForm(row);
             }
         });
@@ -217,11 +221,11 @@ public class LeaveForm extends JFrame {
         int confirm = JOptionPane.showConfirmDialog(this, "Are you sure you want to approve this leave request?", "Confirm", JOptionPane.YES_NO_OPTION);
         if (confirm == JOptionPane.YES_OPTION) {
             if (leaveRequestService.approveLeaveRequest(Integer.parseInt(idField.getText()))) {
-                JOptionPane.showMessageDialog(this, "Leave request approved successfully!", "Success", JOptionPane.INFORMATION_MESSAGE);
+                UITheme.showSuccess(this, "Leave request approved successfully!");
                 loadLeaveRequests();
                 clearForm();
             } else {
-                JOptionPane.showMessageDialog(this, "Failed to approve leave request", "Error", JOptionPane.ERROR_MESSAGE);
+                UITheme.showError(this, "Failed to approve leave request");
             }
         }
     }
@@ -235,11 +239,11 @@ public class LeaveForm extends JFrame {
         int confirm = JOptionPane.showConfirmDialog(this, "Are you sure you want to reject this leave request?", "Confirm", JOptionPane.YES_NO_OPTION);
         if (confirm == JOptionPane.YES_OPTION) {
             if (leaveRequestService.rejectLeaveRequest(Integer.parseInt(idField.getText()))) {
-                JOptionPane.showMessageDialog(this, "Leave request rejected successfully!", "Success", JOptionPane.INFORMATION_MESSAGE);
+                UITheme.showSuccess(this, "Leave request rejected successfully!");
                 loadLeaveRequests();
                 clearForm();
             } else {
-                JOptionPane.showMessageDialog(this, "Failed to reject leave request", "Error", JOptionPane.ERROR_MESSAGE);
+                UITheme.showError(this, "Failed to reject leave request");
             }
         }
     }
@@ -270,6 +274,25 @@ public class LeaveForm extends JFrame {
             clearForm();
         } else {
             JOptionPane.showMessageDialog(this, "Failed to update leave request", "Error", JOptionPane.ERROR_MESSAGE);
+        }
+    }
+
+    private void deleteLeave() {
+        if (idField.getText().isEmpty()) {
+            UITheme.showError(this, "Please select a leave request to delete");
+            return;
+        }
+        int confirm = JOptionPane.showConfirmDialog(this,
+            "Are you sure you want to delete this leave request?", "Confirm Delete",
+            JOptionPane.YES_NO_OPTION, JOptionPane.WARNING_MESSAGE);
+        if (confirm != JOptionPane.YES_OPTION) return;
+
+        if (leaveRequestService.deleteLeaveRequest(Integer.parseInt(idField.getText()))) {
+            loadLeaveRequests();
+            clearForm();
+            UITheme.showSuccess(this, "Leave request deleted successfully");
+        } else {
+            UITheme.showError(this, "Failed to delete leave request");
         }
     }
 
@@ -305,7 +328,9 @@ public class LeaveForm extends JFrame {
         reasonField.setText("");
         statusCombo.setSelectedIndex(0);
         searchField.setText("");
+        table.clearSelection();
         loadLeaveRequests();
+        employeeCombo.requestFocusInWindow();
     }
 
     private boolean validateForm() {
@@ -319,6 +344,17 @@ public class LeaveForm extends JFrame {
         }
         if (!ValidationUtil.isNotEmpty(endDateField.getText())) {
             JOptionPane.showMessageDialog(this, "End Date is required", "Error", JOptionPane.ERROR_MESSAGE);
+            return false;
+        }
+        try {
+            LocalDate start = LocalDate.parse(startDateField.getText().trim());
+            LocalDate end = LocalDate.parse(endDateField.getText().trim());
+            if (end.isBefore(start)) {
+                JOptionPane.showMessageDialog(this, "End Date cannot be before Start Date", "Error", JOptionPane.ERROR_MESSAGE);
+                return false;
+            }
+        } catch (Exception ex) {
+            JOptionPane.showMessageDialog(this, "Dates must use YYYY-MM-DD format", "Error", JOptionPane.ERROR_MESSAGE);
             return false;
         }
         return true;

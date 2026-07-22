@@ -142,6 +142,18 @@ public class LeaveRequestDAO {
         }
     }
 
+    public boolean delete(int id) {
+        String sql = "DELETE FROM leave_requests WHERE id = ?";
+        try (Connection conn = DatabaseConnection.getConnection();
+             PreparedStatement stmt = conn.prepareStatement(sql)) {
+            stmt.setInt(1, id);
+            return stmt.executeUpdate() > 0;
+        } catch (SQLException e) {
+            e.printStackTrace();
+            return false;
+        }
+    }
+
     public boolean approve(int id) {
         String sql = "UPDATE leave_requests SET status = 'APPROVED', approved_date = NOW() WHERE id = ?";
         Connection conn = null;

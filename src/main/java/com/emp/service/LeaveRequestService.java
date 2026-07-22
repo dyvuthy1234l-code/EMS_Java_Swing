@@ -28,6 +28,10 @@ public class LeaveRequestService {
         return leaveRequestDAO.update(leaveRequest);
     }
 
+    public boolean deleteLeaveRequest(int id) {
+        return leaveRequestDAO.delete(id);
+    }
+
     public boolean approveLeaveRequest(int id) {
         return leaveRequestDAO.approve(id);
     }

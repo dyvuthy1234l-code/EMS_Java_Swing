@@ -121,6 +121,7 @@ public class AttendanceForm extends JFrame {
         JButton searchButton = UITheme.searchButton();
         searchButton.addActionListener(e -> searchAttendance());
         searchField.addActionListener(e -> searchAttendance());
+        UITheme.installLiveSearch(searchField, this::searchAttendance);
 
         panel.add(UITheme.listHeader("Attendance List", UITheme.searchBar(searchField, searchButton)), BorderLayout.NORTH);
 
@@ -209,9 +210,11 @@ public class AttendanceForm extends JFrame {
         }
         int confirm = JOptionPane.showConfirmDialog(this, "Delete selected attendance record?", "Confirm", JOptionPane.YES_NO_OPTION);
         if (confirm == JOptionPane.YES_OPTION && attendanceService.deleteAttendance(Integer.parseInt(idField.getText()))) {
-            JOptionPane.showMessageDialog(this, "Attendance deleted successfully");
+            UITheme.showSuccess(this, "Attendance deleted successfully");
             refreshAttendance();
             clearForm();
+        } else if (confirm == JOptionPane.YES_OPTION) {
+            UITheme.showError(this, "Failed to delete attendance record");
         }
     }
 
@@ -300,6 +303,7 @@ public class AttendanceForm extends JFrame {
         statusCombo.setSelectedIndex(0);
         table.clearSelection();
         searchField.setText("");
+        employeeCombo.requestFocusInWindow();
     }
 
     private void checkInSelectedEmployee() {

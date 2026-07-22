@@ -11,6 +11,8 @@ import com.emp.util.ValidationUtil;
 import javax.swing.*;
 import javax.swing.table.DefaultTableModel;
 import java.awt.*;
+import java.awt.event.FocusAdapter;
+import java.awt.event.FocusEvent;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
@@ -77,6 +79,19 @@ public class EmployeeForm extends JFrame {
         departmentCombo = combo(new String[]{});
         positionCombo = combo(new String[]{});
 
+        // Reference data can be changed from the Departments/Positions
+        // screens while this cached Employee form is still alive. Refresh
+        // when either combo is used so newly-created records are available
+        // without requiring the whole application to restart.
+        FocusAdapter referenceDataFocusListener = new FocusAdapter() {
+            @Override
+            public void focusGained(FocusEvent e) {
+                refreshReferenceData();
+            }
+        };
+        departmentCombo.addFocusListener(referenceDataFocusListener);
+        positionCombo.addFocusListener(referenceDataFocusListener);
+
         addField(fields, "Employee ID", employeeIdField, 0, 0);
         addField(fields, "First Name", firstNameField, 2, 0);
         addField(fields, "Last Name", lastNameField, 0, 1);
@@ -112,6 +127,7 @@ public class EmployeeForm extends JFrame {
         JButton searchButton = UITheme.searchButton();
         searchButton.addActionListener(e -> searchEmployees());
         searchField.addActionListener(e -> searchEmployees());
+        UITheme.installLiveSearch(searchField, this::searchEmployees);
 
         panel.add(UITheme.listHeader("Employee List", UITheme.searchBar(searchField, searchButton)), BorderLayout.NORTH);
 
@@ -173,6 +189,11 @@ public class EmployeeForm extends JFrame {
      * exist, so refreshing does not unexpectedly change an employee's data.
      */
     public void refreshData() {
+        refreshReferenceData();
+        loadEmployees(employeeService.getAllEmployees());
+    }
+
+    private void refreshReferenceData() {
         int departmentId = comboId(departmentCombo);
         int positionId = comboId(positionCombo);
 
@@ -185,8 +206,6 @@ public class EmployeeForm extends JFrame {
         if (positionId > 0) {
             selectComboById(positionCombo, positionId);
         }
-
-        loadEmployees(employeeService.getAllEmployees());
     }
 
     private void loadEmployees(List<Employee> employees) {
@@ -354,6 +373,7 @@ public class EmployeeForm extends JFrame {
         table.clearSelection();
         searchField.setText("");
         loadEmployees(employeeService.getAllEmployees());
+        employeeIdField.requestFocusInWindow();
     }
 
     private int comboId(JComboBox<String> combo) {

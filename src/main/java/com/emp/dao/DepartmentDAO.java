@@ -11,7 +11,7 @@ import java.util.List;
 public class DepartmentDAO {
 
     public List<Department> findAll() {
-        String sql = "SELECT * FROM departments ORDER BY department_name";
+        String sql = "SELECT * FROM departments ORDER BY id ASC";
         List<Department> departments = new ArrayList<>();
         Connection conn = null;
         PreparedStatement stmt = null;

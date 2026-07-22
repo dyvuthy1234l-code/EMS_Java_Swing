@@ -11,8 +11,11 @@ import java.util.List;
 public class PayrollDAO {
 
     public List<Payroll> findAll() {
-        String sql = "SELECT p.*, CONCAT(e.first_name, ' ', e.last_name) as employee_name FROM payroll p " +
+        String sql = "SELECT p.*, CONCAT(e.first_name, ' ', e.last_name) AS employee_name, " +
+                     "d.department_name, pos.position_name FROM payroll p " +
                      "JOIN employees e ON p.employee_id = e.id " +
+                     "LEFT JOIN departments d ON e.department_id = d.id " +
+                     "LEFT JOIN positions pos ON e.position_id = pos.id " +
                      "ORDER BY p.payment_date DESC, p.id DESC";
         List<Payroll> payrolls = new ArrayList<>();
         Connection conn = null;
@@ -37,8 +40,11 @@ public class PayrollDAO {
     }
 
     public Payroll findById(int id) {
-        String sql = "SELECT p.*, CONCAT(e.first_name, ' ', e.last_name) as employee_name FROM payroll p " +
+        String sql = "SELECT p.*, CONCAT(e.first_name, ' ', e.last_name) AS employee_name, " +
+                     "d.department_name, pos.position_name FROM payroll p " +
                      "JOIN employees e ON p.employee_id = e.id " +
+                     "LEFT JOIN departments d ON e.department_id = d.id " +
+                     "LEFT JOIN positions pos ON e.position_id = pos.id " +
                      "WHERE p.id = ?";
         Connection conn = null;
         PreparedStatement stmt = null;
@@ -145,6 +151,8 @@ public class PayrollDAO {
         pay.setNetSalary(rs.getBigDecimal("net_salary"));
         pay.setPaymentDate(rs.getDate("payment_date").toLocalDate());
         pay.setEmployeeName(rs.getString("employee_name"));
+        pay.setDepartmentName(rs.getString("department_name"));
+        pay.setPositionName(rs.getString("position_name"));
 
         return pay;
     }

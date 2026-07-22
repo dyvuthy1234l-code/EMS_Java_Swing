@@ -9,6 +9,8 @@ import javax.swing.text.JTextComponent;
 import java.awt.*;
 import java.awt.geom.Ellipse2D;
 import java.awt.image.BufferedImage;
+import javax.swing.event.DocumentEvent;
+import javax.swing.event.DocumentListener;
 
 public final class UITheme {
     public static final Color BACKGROUND = new Color(235, 243, 254);
@@ -167,6 +169,27 @@ public final class UITheme {
         field.setPreferredSize(new Dimension(220, 34));
         field.putClientProperty("JTextField.placeholderText", "Search...");
         return field;
+    }
+
+    /** Runs the supplied search action whenever the user changes the text. */
+    public static void installLiveSearch(JTextField field, Runnable searchAction) {
+        field.getDocument().addDocumentListener(new DocumentListener() {
+            private void changed() {
+                SwingUtilities.invokeLater(searchAction);
+            }
+
+            @Override public void insertUpdate(DocumentEvent e) { changed(); }
+            @Override public void removeUpdate(DocumentEvent e) { changed(); }
+            @Override public void changedUpdate(DocumentEvent e) { changed(); }
+        });
+    }
+
+    public static void showSuccess(Component parent, String message) {
+        JOptionPane.showMessageDialog(parent, message, "Success", JOptionPane.INFORMATION_MESSAGE);
+    }
+
+    public static void showError(Component parent, String message) {
+        JOptionPane.showMessageDialog(parent, message, "Error", JOptionPane.ERROR_MESSAGE);
     }
 
     public static JPanel searchBar(JTextField field, JButton button) {

@@ -114,6 +114,7 @@ public class PositionForm extends JFrame {
         JButton searchButton = UITheme.searchButton();
         searchButton.addActionListener(e -> searchPositions());
         searchField.addActionListener(e -> searchPositions());
+        UITheme.installLiveSearch(searchField, this::searchPositions);
 
         tableCard.add(UITheme.listHeader("All Positions", UITheme.searchBar(searchField, searchButton)), BorderLayout.NORTH);
 
@@ -157,7 +158,7 @@ public class PositionForm extends JFrame {
         pos.setDescription(descriptionField.getText().trim());
 
         if (positionService.savePosition(pos)) {
-            JOptionPane.showMessageDialog(this, "Position saved successfully!", "Success", JOptionPane.INFORMATION_MESSAGE);
+            UITheme.showSuccess(this, "Position saved successfully!");
             loadPositions();
             clearForm();
         } else {
@@ -179,7 +180,7 @@ public class PositionForm extends JFrame {
         pos.setDescription(descriptionField.getText().trim());
 
         if (positionService.updatePosition(pos)) {
-            JOptionPane.showMessageDialog(this, "Position updated successfully!", "Success", JOptionPane.INFORMATION_MESSAGE);
+            UITheme.showSuccess(this, "Position updated successfully!");
             loadPositions();
             clearForm();
         } else {
@@ -196,11 +197,11 @@ public class PositionForm extends JFrame {
         int confirm = JOptionPane.showConfirmDialog(this, "Are you sure you want to delete this position?", "Confirm", JOptionPane.YES_NO_OPTION);
         if (confirm == JOptionPane.YES_OPTION) {
             if (positionService.deletePosition(Integer.parseInt(idField.getText()))) {
-                JOptionPane.showMessageDialog(this, "Position deleted successfully!", "Success", JOptionPane.INFORMATION_MESSAGE);
+                UITheme.showSuccess(this, "Position deleted successfully!");
                 loadPositions();
                 clearForm();
             } else {
-                JOptionPane.showMessageDialog(this, "Failed to delete position", "Error", JOptionPane.ERROR_MESSAGE);
+                UITheme.showError(this, "Failed to delete position. It may be used by an employee.");
             }
         }
     }
@@ -230,6 +231,7 @@ public class PositionForm extends JFrame {
         descriptionField.setText("");
         searchField.setText("");
         loadPositions();
+        nameField.requestFocusInWindow();
     }
 
     private boolean validateForm() {

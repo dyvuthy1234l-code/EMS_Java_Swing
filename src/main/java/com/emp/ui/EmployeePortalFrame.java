@@ -129,9 +129,15 @@ public class EmployeePortalFrame extends JFrame {
             }
         };
 
-        // Employees no longer check themselves in/out here; the admin marks
-        // attendance (check in / check out) from the Attendance screen instead.
         panel.add(UITheme.scrollableTable(new JTable(attendanceTableModel)), BorderLayout.CENTER);
+
+        JButton checkInButton = UITheme.successButton("Check In");
+        JButton checkOutButton = UITheme.primaryButton("Check Out");
+        JButton refreshButton = UITheme.refreshButton();
+        checkInButton.addActionListener(e -> employeeCheckIn());
+        checkOutButton.addActionListener(e -> employeeCheckOut());
+        refreshButton.addActionListener(e -> loadMyAttendance());
+        panel.add(UITheme.buttonRow(checkInButton, checkOutButton, refreshButton), BorderLayout.SOUTH);
         loadMyAttendance();
         page.add(panel, BorderLayout.CENTER);
         return page;
@@ -150,6 +156,37 @@ public class EmployeePortalFrame extends JFrame {
                 record.getCheckOut(),
                 record.getStatus()
             });
+        }
+    }
+
+    private void employeeCheckIn() {
+        try {
+            if (attendanceService.checkIn(employee.getId())) {
+                UITheme.showSuccess(this, "Check In recorded successfully");
+                loadMyAttendance();
+            } else {
+                UITheme.showError(this, "Check In failed. You may already have checked in today.");
+            }
+        } catch (RuntimeException ex) {
+            UITheme.showError(this, "Unable to check in. Please try again later.");
+        }
+    }
+
+    private void employeeCheckOut() {
+        try {
+            Attendance today = attendanceService.getEmployeeAttendanceByDate(employee.getId(), LocalDate.now());
+            if (today == null || today.getCheckIn() == null) {
+                UITheme.showError(this, "Check Out requires a Check In for today.");
+                return;
+            }
+            if (attendanceService.checkOut(employee.getId())) {
+                UITheme.showSuccess(this, "Check Out recorded successfully");
+                loadMyAttendance();
+            } else {
+                UITheme.showError(this, "Check Out failed. Please verify today's attendance.");
+            }
+        } catch (RuntimeException ex) {
+            UITheme.showError(this, "Unable to check out. Please try again later.");
         }
     }
 
