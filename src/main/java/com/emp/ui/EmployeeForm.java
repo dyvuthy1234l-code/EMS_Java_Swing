@@ -99,7 +99,7 @@ public class EmployeeForm extends JFrame {
         updateButton.addActionListener(e -> updateEmployee());
         deleteButton.addActionListener(e -> deleteEmployee());
         clearButton.addActionListener(e -> clearForm());
-        refreshButton.addActionListener(e -> loadEmployees(employeeService.getAllEmployees()));
+        refreshButton.addActionListener(e -> refreshData());
 
         panel.add(UITheme.buttonRow(addButton, updateButton, deleteButton, clearButton, refreshButton), BorderLayout.SOUTH);
         return panel;
@@ -165,6 +165,28 @@ public class EmployeeForm extends JFrame {
         for (Position position : positionService.getAllPositions()) {
             positionCombo.addItem(position.getId() + " - " + position.getPositionName());
         }
+    }
+
+    /**
+     * Reloads departments and positions after they are created or changed in
+     * their own screens. The selected values are restored when they still
+     * exist, so refreshing does not unexpectedly change an employee's data.
+     */
+    public void refreshData() {
+        int departmentId = comboId(departmentCombo);
+        int positionId = comboId(positionCombo);
+
+        loadDepartments();
+        loadPositions();
+
+        if (departmentId > 0) {
+            selectComboById(departmentCombo, departmentId);
+        }
+        if (positionId > 0) {
+            selectComboById(positionCombo, positionId);
+        }
+
+        loadEmployees(employeeService.getAllEmployees());
     }
 
     private void loadEmployees(List<Employee> employees) {

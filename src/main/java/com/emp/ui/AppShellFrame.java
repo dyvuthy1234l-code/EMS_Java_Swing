@@ -13,6 +13,7 @@ public class AppShellFrame extends JFrame {
     private final CardLayout cardLayout = (CardLayout) cards.getLayout();
     private final Map<String, JPanel> loadedCards = new HashMap<>();
     private final SidebarPanel sidebar;
+    private EmployeeForm employeeForm;
 
     public AppShellFrame(Admin admin) {
         this.admin = admin;
@@ -39,6 +40,9 @@ public class AppShellFrame extends JFrame {
             loadedCards.put(key, createCard(key));
             cards.add(loadedCards.get(key), key);
         }
+        if ("employees".equals(key) && employeeForm != null) {
+            employeeForm.refreshData();
+        }
         cardLayout.show(cards, key);
     }
 
@@ -46,7 +50,8 @@ public class AppShellFrame extends JFrame {
         JFrame frame;
         switch (key) {
             case "employees":
-                frame = new EmployeeForm();
+                employeeForm = new EmployeeForm();
+                frame = employeeForm;
                 break;
             case "departments":
                 frame = new DepartmentForm();
