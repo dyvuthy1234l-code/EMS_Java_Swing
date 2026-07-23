@@ -93,6 +93,7 @@ public class AppShellFrame extends JFrame {
     }
 
     private void logout() {
+        com.emp.util.SessionContext.clear();
         dispose();
         new LoginForm().setVisible(true);
     }

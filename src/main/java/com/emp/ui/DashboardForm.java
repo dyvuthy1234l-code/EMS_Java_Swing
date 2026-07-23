@@ -10,10 +10,13 @@ import com.emp.service.PayrollService;
 import javax.swing.*;
 import javax.swing.table.DefaultTableModel;
 import java.awt.*;
+import java.awt.event.WindowAdapter;
+import java.awt.event.WindowEvent;
 import java.math.BigDecimal;
 import java.util.List;
 
 public class DashboardForm extends JFrame {
+
     private final EmployeeService employeeService = new EmployeeService();
     private final DepartmentService departmentService = new DepartmentService();
     private final AttendanceService attendanceService = new AttendanceService();
@@ -25,26 +28,39 @@ public class DashboardForm extends JFrame {
     private JLabel attendanceCountLabel;
     private JLabel pendingLeaveLabel;
     private JLabel payrollCountLabel;
+
     private DefaultTableModel recentEmployeeModel;
 
     public DashboardForm() {
         setTitle("Employee Management System - Dashboard");
         setDefaultCloseOperation(JFrame.DISPOSE_ON_CLOSE);
         setSize(980, 680);
+        setLocationRelativeTo(null);
+
         initComponents();
         loadDashboardData();
+
+        Runnable refreshTask = () -> SwingUtilities.invokeLater(this::refreshDashboard);
+        EmployeeService.addEmployeeChangeListener(refreshTask);
+        DepartmentService.addChangeListener(refreshTask);
+        AttendanceService.addChangeListener(refreshTask);
+        LeaveRequestService.addChangeListener(refreshTask);
+        PayrollService.addChangeListener(refreshTask);
     }
 
     private void initComponents() {
+
         JPanel page = UITheme.page();
         page.add(buildHeader(), BorderLayout.NORTH);
 
-        JPanel content = new JPanel(new BorderLayout(0, 14));
+        JPanel content = new JPanel(new BorderLayout(0, 15));
         content.setOpaque(false);
+
         content.add(buildSummaryPanel(), BorderLayout.NORTH);
         content.add(buildRecentEmployeesPanel(), BorderLayout.CENTER);
 
         page.add(content, BorderLayout.CENTER);
+
         setContentPane(page);
     }
 
@@ -52,63 +68,107 @@ public class DashboardForm extends JFrame {
         JPanel header = new JPanel(new BorderLayout());
         header.setOpaque(false);
         header.add(UITheme.title("Dashboard"), BorderLayout.WEST);
-        JButton refreshButton = UITheme.refreshButton();
-        refreshButton.addActionListener(e -> refreshDashboard());
-        header.add(refreshButton, BorderLayout.EAST);
         return header;
     }
 
     private JPanel buildSummaryPanel() {
+
         JPanel panel = UITheme.panel();
+
         panel.add(UITheme.section("System Overview"), BorderLayout.NORTH);
 
-        JPanel cards = new JPanel(new GridLayout(1, 5, 12, 0));
+        JPanel cards = new JPanel(new GridLayout(1, 5, 20, 0));
+        cards.setBorder(BorderFactory.createEmptyBorder(15, 0, 15, 0));
         cards.setOpaque(false);
 
-        employeeCountLabel = valueLabel();
-        departmentCountLabel = valueLabel();
-        attendanceCountLabel = valueLabel();
-        pendingLeaveLabel = valueLabel();
-        payrollCountLabel = valueLabel();
+        employeeCountLabel = createValueLabel();
+        departmentCountLabel = createValueLabel();
+        attendanceCountLabel = createValueLabel();
+        pendingLeaveLabel = createValueLabel();
+        payrollCountLabel = createValueLabel();
 
-        cards.add(summaryCard("Employees", employeeCountLabel, new Color(225, 239, 254), new Color(24, 76, 120)));
-        cards.add(summaryCard("Departments", departmentCountLabel, new Color(230, 245, 233), new Color(27, 94, 32)));
-        cards.add(summaryCard("Attendance Today", attendanceCountLabel, new Color(254, 243, 199), new Color(143, 89, 2)));
-        cards.add(summaryCard("Pending Leave", pendingLeaveLabel, new Color(243, 232, 255), new Color(74, 20, 140)));
-        cards.add(summaryCard("Payroll Records", payrollCountLabel, new Color(254, 231, 235), new Color(136, 14, 79)));
+        cards.add(createCard(
+                "Employees",
+                employeeCountLabel,
+                new Color(225, 239, 254),
+                new Color(25, 90, 170)));
+
+        cards.add(createCard(
+                "Departments",
+                departmentCountLabel,
+                new Color(230, 245, 233),
+                new Color(0, 128, 0)));
+
+        cards.add(createCard(
+                "Attendance Today",
+                attendanceCountLabel,
+                new Color(255, 245, 200),
+                new Color(200, 120, 0)));
+
+        cards.add(createCard(
+                "Pending Leave",
+                pendingLeaveLabel,
+                new Color(240, 225, 255),
+                new Color(120, 40, 180)));
+
+        cards.add(createCard(
+                "Payroll Records",
+                payrollCountLabel,
+                new Color(255, 230, 235),
+                new Color(180, 20, 90)));
 
         panel.add(cards, BorderLayout.CENTER);
+
         return panel;
     }
 
-    private JPanel summaryCard(String title, JLabel valueLabel, Color background, Color valueColor) {
-        JPanel card = new UITheme.RoundedPanel(10, background, UITheme.BORDER);
+    private JPanel createCard(String title,
+            JLabel valueLabel,
+            Color bg,
+            Color valueColor) {
+
+        JPanel card = new UITheme.RoundedPanel(10, bg, UITheme.BORDER);
+
         card.setLayout(new BorderLayout(0, 8));
-        card.setBorder(BorderFactory.createEmptyBorder(14, 14, 14, 14));
-        valueLabel.setForeground(valueColor);
+        card.setBorder(BorderFactory.createEmptyBorder(15, 15, 15, 15));
 
         JLabel titleLabel = new JLabel(title);
         titleLabel.setFont(UITheme.NORMAL_FONT);
         titleLabel.setForeground(UITheme.TEXT);
 
+        valueLabel.setForeground(valueColor);
+
         card.add(titleLabel, BorderLayout.NORTH);
         card.add(valueLabel, BorderLayout.CENTER);
+
         return card;
     }
 
-    private JLabel valueLabel() {
+    private JLabel createValueLabel() {
+
         JLabel label = new JLabel("0");
-        label.setFont(new Font("Segoe UI", Font.BOLD, 22));
+        label.setFont(new Font("Segoe UI", Font.BOLD, 24));
+
         return label;
     }
 
     private JPanel buildRecentEmployeesPanel() {
+
         JPanel panel = UITheme.panel();
+
         panel.add(UITheme.section("Recent Employees"), BorderLayout.NORTH);
 
         recentEmployeeModel = new DefaultTableModel(
-            new String[]{"Name", "Gender", "Phone", "Email", "Department", "Position", "Salary"}, 0
-        ) {
+                new String[] {
+                        "Name",
+                        "Gender",
+                        "Phone",
+                        "Email",
+                        "Department",
+                        "Position",
+                        "Salary"
+                }, 0) {
+
             @Override
             public boolean isCellEditable(int row, int column) {
                 return false;
@@ -116,45 +176,77 @@ public class DashboardForm extends JFrame {
         };
 
         JTable table = new JTable(recentEmployeeModel);
+
         table.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
-        panel.add(UITheme.scrollableTable(table), BorderLayout.CENTER);
+        table.setRowHeight(32);
+        table.setFillsViewportHeight(true);
+        table.getTableHeader().setReorderingAllowed(false);
+        
+        table.getColumnModel().getColumn(0).setPreferredWidth(150);
+        table.getColumnModel().getColumn(3).setPreferredWidth(180);
+        table.getColumnModel().getColumn(4).setPreferredWidth(120);
+        table.getColumnModel().getColumn(5).setPreferredWidth(120);
+
+        JScrollPane scrollPane = UITheme.scrollableTable(table);
+
+        panel.add(scrollPane, BorderLayout.CENTER);
+
         return panel;
     }
 
+    /**
+     * Load Dashboard Data
+     */
     private void loadDashboardData() {
-        List<Employee> employees = employeeService.getAllEmployees();
 
-        employeeCountLabel.setText(String.valueOf(employees.size()));
-        departmentCountLabel.setText(String.valueOf(departmentService.getAllDepartments().size()));
+        int employeeCount = employeeService.countAllEmployees();
+        employeeCountLabel.setText(String.valueOf(employeeCount));
+        
+        departmentCountLabel.setText(String.valueOf(departmentService.countAllDepartments()));
         attendanceCountLabel.setText(String.valueOf(attendanceService.countTodayAttendance()));
         pendingLeaveLabel.setText(String.valueOf(leaveRequestService.countPendingLeaveRequests()));
-        payrollCountLabel.setText(String.valueOf(payrollService.getAllPayroll().size()));
+        payrollCountLabel.setText(String.valueOf(payrollService.countAllPayrolls()));
 
         recentEmployeeModel.setRowCount(0);
-        int limit = Math.min(8, employees.size());
-        for (int i = 0; i < limit; i++) {
-            Employee employee = employees.get(i);
-            recentEmployeeModel.addRow(new Object[]{
-                employee.getFullName(),
-                employee.getGender(),
-                employee.getPhone(),
-                employee.getEmail(),
-                employee.getDepartmentName(),
-                employee.getPositionName(),
-                formatSalary(employee.getSalary())
+
+        List<Employee> recentEmployees = employeeService.getRecentEmployees(10);
+        // Show recent Employees
+        for (Employee emp : recentEmployees) {
+
+            recentEmployeeModel.addRow(new Object[] {
+                    emp.getFullName(),
+                    emp.getGender(),
+                    emp.getPhone(),
+                    emp.getEmail(),
+                    emp.getDepartmentName(),
+                    emp.getPositionName(),
+                    formatSalary(emp.getSalary())
             });
         }
     }
 
     public void refreshDashboard() {
+
         try {
+
             loadDashboardData();
-        } catch (RuntimeException ex) {
-            UITheme.showError(this, "Unable to refresh dashboard data. Please check the database connection.");
+
+        } catch (Exception ex) {
+
+            UITheme.showError(
+                    this,
+                    "Unable to load dashboard data.\n\n" + ex.getMessage());
+
+            ex.printStackTrace();
         }
     }
 
     private String formatSalary(BigDecimal salary) {
-        return salary == null ? "" : salary.toPlainString();
+
+        if (salary == null) {
+            return "";
+        }
+
+        return salary.toPlainString();
     }
 }

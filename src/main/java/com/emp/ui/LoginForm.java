@@ -4,6 +4,7 @@ import com.emp.model.Admin;
 import com.emp.model.Employee;
 import com.emp.service.AdminService;
 import com.emp.service.EmployeeService;
+import com.emp.util.SessionContext;
 import com.emp.util.ValidationUtil;
 
 import javax.swing.*;
@@ -297,12 +298,14 @@ public class LoginForm extends JFrame {
 
         Employee employee = employeeService.authenticateEmployee(username, password);
         if (employee != null) {
+            SessionContext.setEmployee(employee);
             openEmployeePortal(employee);
             return;
         }
 
         Admin admin = adminService.authenticate(username, password);
         if (admin != null) {
+            SessionContext.setAdmin(admin);
             openAdminShell(admin);
             return;
         }
@@ -327,6 +330,7 @@ public class LoginForm extends JFrame {
             return;
         }
 
+        SessionContext.setAdmin(admin);
         openAdminShell(admin);
     }
 
@@ -353,6 +357,7 @@ public class LoginForm extends JFrame {
             return;
         }
 
+        SessionContext.setEmployee(employee);
         openEmployeePortal(employee);
     }
 

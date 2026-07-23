@@ -28,6 +28,8 @@ public class AttendanceForm extends JFrame {
     private JTable table;
     private DefaultTableModel tableModel;
     private JTextField searchField;
+    private JTextField dateFilterField;
+    private JComboBox<String> monthFilterCombo;
 
     public AttendanceForm() {
         setTitle("Employee Management - Attendance");
@@ -38,6 +40,9 @@ public class AttendanceForm extends JFrame {
         EmployeeService.addEmployeeChangeListener(employeeChangeListener);
         loadEmployees();
         refreshAttendance();
+        AttendanceService.addChangeListener(() -> {
+            SwingUtilities.invokeLater(this::refreshAttendance);
+        });
     }
 
     private void initComponents() {
@@ -94,23 +99,19 @@ public class AttendanceForm extends JFrame {
         addField(fields, "Check Out (HH:mm)", checkOutField, 2, 2);
         panel.add(fields, BorderLayout.CENTER);
 
-        JButton addButton = UITheme.addButton();
         JButton checkInButton = UITheme.successButton("Check In");
         JButton checkOutButton = UITheme.primaryButton("Check Out");
         JButton updateButton = UITheme.updateButton();
         JButton deleteButton = UITheme.deleteButton();
         JButton clearButton = UITheme.clearButton();
-        JButton refreshButton = UITheme.refreshButton();
 
-        addButton.addActionListener(e -> addAttendance());
         checkInButton.addActionListener(e -> checkInSelectedEmployee());
         checkOutButton.addActionListener(e -> checkOutSelectedEmployee());
         updateButton.addActionListener(e -> updateAttendance());
         deleteButton.addActionListener(e -> deleteAttendance());
         clearButton.addActionListener(e -> clearForm());
-        refreshButton.addActionListener(e -> refreshAttendance());
 
-        panel.add(UITheme.buttonRow(addButton, checkInButton, checkOutButton, updateButton, deleteButton, clearButton, refreshButton), BorderLayout.SOUTH);
+        panel.add(UITheme.buttonRow(checkInButton, checkOutButton, updateButton, deleteButton, clearButton), BorderLayout.SOUTH);
         return panel;
     }
 
@@ -123,7 +124,25 @@ public class AttendanceForm extends JFrame {
         searchField.addActionListener(e -> searchAttendance());
         UITheme.installLiveSearch(searchField, this::searchAttendance);
 
-        panel.add(UITheme.listHeader("Attendance List", UITheme.searchBar(searchField, searchButton)), BorderLayout.NORTH);
+        dateFilterField = new JTextField(LocalDate.now().toString());
+        dateFilterField.setPreferredSize(new Dimension(100, 30));
+        UITheme.installLiveSearch(dateFilterField, this::searchAttendance);
+
+        monthFilterCombo = new JComboBox<>(new String[]{
+            "All Months", "January", "February", "March", "April", "May", "June", 
+            "July", "August", "September", "October", "November", "December"
+        });
+        monthFilterCombo.addActionListener(e -> searchAttendance());
+
+        JPanel filterPanel = new JPanel(new FlowLayout(FlowLayout.RIGHT, 10, 0));
+        filterPanel.setOpaque(false);
+        filterPanel.add(UITheme.label("Date:"));
+        filterPanel.add(dateFilterField);
+        filterPanel.add(UITheme.label("Month:"));
+        filterPanel.add(monthFilterCombo);
+        filterPanel.add(UITheme.searchBar(searchField, searchButton));
+
+        panel.add(UITheme.listHeader("Attendance List", filterPanel), BorderLayout.NORTH);
 
         tableModel = new DefaultTableModel(new String[]{
             "Attendance ID", "Employee Code", "Employee Name", "Attendance Date",
@@ -133,9 +152,30 @@ public class AttendanceForm extends JFrame {
             public boolean isCellEditable(int row, int column) {
                 return false;
             }
+
+            @Override
+            public Class<?> getColumnClass(int columnIndex) {
+                if (columnIndex == 0) return Integer.class;
+                return String.class;
+            }
         };
         table = new JTable(tableModel);
+        table.setAutoCreateRowSorter(true);
         table.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
+        table.setRowHeight(28);
+
+        // Adjust column widths
+        if (table.getColumnModel().getColumnCount() > 0) {
+            table.getColumnModel().getColumn(0).setPreferredWidth(80);  // ID
+            table.getColumnModel().getColumn(1).setPreferredWidth(100); // Code
+            table.getColumnModel().getColumn(2).setPreferredWidth(160); // Name
+            table.getColumnModel().getColumn(3).setPreferredWidth(100); // Date
+            table.getColumnModel().getColumn(4).setPreferredWidth(80);  // Check In
+            table.getColumnModel().getColumn(5).setPreferredWidth(80);  // Check Out
+            table.getColumnModel().getColumn(6).setPreferredWidth(100); // Working Hours
+            table.getColumnModel().getColumn(7).setPreferredWidth(100); // Status
+        }
+
         table.getSelectionModel().addListSelectionListener(e -> {
             if (!e.getValueIsAdjusting() && table.getSelectedRow() >= 0) {
                 int row = table.convertRowIndexToModel(table.getSelectedRow());
@@ -153,8 +193,15 @@ public class AttendanceForm extends JFrame {
     }
 
     private void addField(JPanel panel, String label, JComponent field, int x, int y) {
-        panel.add(UITheme.label(label), UITheme.gbc(x, y));
-        panel.add(field, UITheme.gbc(x + 1, y));
+        GridBagConstraints gbcLabel = UITheme.gbc(x, y);
+        gbcLabel.insets = new Insets(8, 16, 8, 8);
+        panel.add(UITheme.label(label), gbcLabel);
+
+        GridBagConstraints gbcField = UITheme.gbc(x + 1, y);
+        gbcField.insets = new Insets(8, 0, 8, 16);
+        gbcField.weightx = 1.0;
+        gbcField.fill = GridBagConstraints.HORIZONTAL;
+        panel.add(field, gbcField);
     }
 
     private void loadEmployees() {
@@ -165,26 +212,14 @@ public class AttendanceForm extends JFrame {
     }
 
     private void loadAttendance(List<Attendance> records) {
+        table.clearSelection();
         tableModel.setRowCount(0);
         for (Attendance attendance : records) {
             addAttendanceRow(attendance);
         }
     }
 
-    private void addAttendance() {
-        Attendance attendance = buildAttendance(false);
-        if (attendance == null) return;
 
-        if (attendanceService.saveAttendance(attendance)) {
-            JOptionPane.showMessageDialog(this, "Attendance added successfully");
-            refreshAttendance();
-            clearForm();
-        } else {
-            JOptionPane.showMessageDialog(this,
-                "Attendance already exists for this employee and date, or the details are invalid.",
-                "Error", JOptionPane.ERROR_MESSAGE);
-        }
-    }
 
     private void updateAttendance() {
         if (idField.getText().isEmpty()) {
@@ -219,16 +254,24 @@ public class AttendanceForm extends JFrame {
     }
 
     private void searchAttendance() {
-        String lower = searchField.getText().trim().toLowerCase();
-        if (lower.isEmpty()) {
-            refreshAttendance();
-            return;
-        }
+        String searchLower = searchField.getText().trim().toLowerCase();
+        String dateFilter = dateFilterField.getText().trim();
+        int monthIndex = monthFilterCombo.getSelectedIndex(); // 0 = All, 1 = Jan, 2 = Feb...
+
+        table.clearSelection();
         tableModel.setRowCount(0);
         for (Attendance attendance : attendanceService.getAllAttendance()) {
-            String rowText = (attendance.getEmployeeCode() + " " + attendance.getEmployeeName() + " "
-                + attendance.getAttendanceDate() + " " + attendance.getStatus()).toLowerCase();
-            if (rowText.contains(lower)) {
+            boolean matchSearch = searchLower.isEmpty();
+            if (!matchSearch) {
+                String rowText = (attendance.getEmployeeCode() + " " + attendance.getEmployeeName() + " "
+                    + attendance.getAttendanceDate() + " " + attendance.getStatus()).toLowerCase();
+                matchSearch = rowText.contains(searchLower);
+            }
+
+            boolean matchDate = dateFilter.isEmpty() || attendance.getAttendanceDate().toString().equals(dateFilter);
+            boolean matchMonth = monthIndex == 0 || attendance.getAttendanceDate().getMonthValue() == monthIndex;
+
+            if (matchSearch && matchDate && matchMonth) {
                 addAttendanceRow(attendance);
             }
         }
@@ -347,7 +390,7 @@ public class AttendanceForm extends JFrame {
 
     private void refreshAttendance() {
         loadEmployees();
-        loadAttendance(attendanceService.getAllAttendance());
+        searchAttendance();
     }
 
     private void refreshAfterEmployeeChange() {

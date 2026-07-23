@@ -68,6 +68,49 @@ public class PayrollDAO {
         return null;
     }
 
+    public int countAll() {
+        String sql = "SELECT COUNT(*) FROM payroll";
+        Connection conn = null;
+        PreparedStatement stmt = null;
+        ResultSet rs = null;
+        try {
+            conn = DatabaseConnection.getConnection();
+            stmt = conn.prepareStatement(sql);
+            rs = stmt.executeQuery();
+            if (rs.next()) {
+                return rs.getInt(1);
+            }
+        } catch (SQLException e) {
+            e.printStackTrace();
+        } finally {
+            closeResources(conn, stmt, rs);
+        }
+        return 0;
+    }
+
+    public boolean existsByEmployeeAndMonthYear(int employeeId, int month, int year, int excludeId) {
+        String sql = "SELECT 1 FROM payroll WHERE employee_id = ? AND MONTH(payment_date) = ? AND YEAR(payment_date) = ? AND id != ?";
+        Connection conn = null;
+        PreparedStatement stmt = null;
+        ResultSet rs = null;
+
+        try {
+            conn = DatabaseConnection.getConnection();
+            stmt = conn.prepareStatement(sql);
+            stmt.setInt(1, employeeId);
+            stmt.setInt(2, month);
+            stmt.setInt(3, year);
+            stmt.setInt(4, excludeId);
+            rs = stmt.executeQuery();
+            return rs.next();
+        } catch (SQLException e) {
+            e.printStackTrace();
+        } finally {
+            closeResources(conn, stmt, rs);
+        }
+        return false;
+    }
+
     public boolean save(Payroll payroll) {
         String sql = "INSERT INTO payroll (employee_id, basic_salary, bonus, deduction, tax, net_salary, payment_date) " +
                      "VALUES (?, ?, ?, ?, ?, ?, ?)";

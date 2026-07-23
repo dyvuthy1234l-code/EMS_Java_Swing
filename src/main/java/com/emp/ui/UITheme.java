@@ -232,7 +232,7 @@ public final class UITheme {
 
     public static void styleTable(JTable table) {
         table.setFont(NORMAL_FONT);
-        table.setRowHeight(28);
+        table.setRowHeight(36); // Improved row height
         table.setForeground(TEXT);
         table.setGridColor(new Color(232, 232, 232));
         table.setSelectionBackground(new Color(222, 235, 250));
@@ -244,12 +244,15 @@ public final class UITheme {
         header.setFont(new Font("Segoe UI", Font.BOLD, 14));
         header.setBackground(PRIMARY);
         header.setForeground(Color.WHITE);
-        header.setPreferredSize(new Dimension(0, 34));
+        header.setPreferredSize(new Dimension(0, 40)); // Improved header height
         header.setReorderingAllowed(false);
 
         DefaultTableCellRenderer center = new DefaultTableCellRenderer();
         center.setHorizontalAlignment(SwingConstants.CENTER);
         header.setDefaultRenderer(center);
+        table.setDefaultRenderer(Object.class, center);
+        table.setDefaultRenderer(Number.class, center);
+        table.setDefaultRenderer(String.class, center);
     }
 
     /**

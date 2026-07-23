@@ -88,19 +88,16 @@ public class PositionForm extends JFrame {
         JButton updateButton = UITheme.primaryButton("Update");
         JButton deleteButton = UITheme.dangerButton("Delete");
         JButton clearButton = UITheme.neutralButton("Clear");
-        JButton refreshButton = UITheme.refreshButton();
 
         saveButton.addActionListener(e -> savePosition());
         updateButton.addActionListener(e -> updatePosition());
         deleteButton.addActionListener(e -> deletePosition());
         clearButton.addActionListener(e -> clearForm());
-        refreshButton.addActionListener(e -> loadPositions());
 
         buttonPanel.add(saveButton);
         buttonPanel.add(updateButton);
         buttonPanel.add(deleteButton);
         buttonPanel.add(clearButton);
-        buttonPanel.add(refreshButton);
 
         formCard.add(buttonPanel, BorderLayout.SOUTH);
         return formCard;
@@ -125,6 +122,9 @@ public class PositionForm extends JFrame {
                 int row = table.getSelectedRow();
                 loadPositionToForm(row);
             }
+        });
+        PositionService.addChangeListener(() -> {
+            SwingUtilities.invokeLater(this::loadPositions);
         });
 
         tableCard.add(UITheme.scrollableTable(table), BorderLayout.CENTER);

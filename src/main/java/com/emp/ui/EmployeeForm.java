@@ -83,14 +83,9 @@ public class EmployeeForm extends JFrame {
         // screens while this cached Employee form is still alive. Refresh
         // when either combo is used so newly-created records are available
         // without requiring the whole application to restart.
-        FocusAdapter referenceDataFocusListener = new FocusAdapter() {
-            @Override
-            public void focusGained(FocusEvent e) {
-                refreshReferenceData();
-            }
-        };
-        departmentCombo.addFocusListener(referenceDataFocusListener);
-        positionCombo.addFocusListener(referenceDataFocusListener);
+        EmployeeService.addEmployeeChangeListener(() -> {
+            SwingUtilities.invokeLater(this::refreshData);
+        });
 
         addField(fields, "Employee ID", employeeIdField, 0, 0);
         addField(fields, "First Name", firstNameField, 2, 0);
@@ -108,15 +103,13 @@ public class EmployeeForm extends JFrame {
         JButton updateButton = UITheme.updateButton();
         JButton deleteButton = UITheme.deleteButton();
         JButton clearButton = UITheme.clearButton();
-        JButton refreshButton = UITheme.refreshButton();
 
         addButton.addActionListener(e -> addEmployee());
         updateButton.addActionListener(e -> updateEmployee());
         deleteButton.addActionListener(e -> deleteEmployee());
         clearButton.addActionListener(e -> clearForm());
-        refreshButton.addActionListener(e -> refreshData());
 
-        panel.add(UITheme.buttonRow(addButton, updateButton, deleteButton, clearButton, refreshButton), BorderLayout.SOUTH);
+        panel.add(UITheme.buttonRow(addButton, updateButton, deleteButton, clearButton), BorderLayout.SOUTH);
         return panel;
     }
 

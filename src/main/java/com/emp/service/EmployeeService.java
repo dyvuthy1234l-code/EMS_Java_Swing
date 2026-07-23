@@ -5,6 +5,7 @@ import com.emp.model.Employee;
 
 import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
+import com.emp.util.SecurityUtil;
 
 public class EmployeeService {
     private static final String DEFAULT_EMPLOYEE_PASSWORD = "123456";
@@ -26,6 +27,10 @@ public class EmployeeService {
         return employeeDAO.findAll();
     }
 
+    public List<Employee> getRecentEmployees(int limit) {
+        return employeeDAO.findRecent(limit);
+    }
+
     public Employee getEmployeeById(int id) {
         return employeeDAO.findById(id);
     }
@@ -39,10 +44,14 @@ public class EmployeeService {
     }
 
     public boolean saveEmployee(Employee employee) {
+        SecurityUtil.requireAdmin();
         if (employeeDAO.existsByCode(employee.getEmployeeCode())) {
             return false;
         }
         if (employeeDAO.existsByEmail(employee.getEmail())) {
+            return false;
+        }
+        if (employeeDAO.existsByPhone(employee.getPhone())) {
             return false;
         }
         employee.setEmployeePassword(DEFAULT_EMPLOYEE_PASSWORD);
@@ -56,6 +65,16 @@ public class EmployeeService {
     }
 
     public boolean updateEmployee(Employee employee) {
+        SecurityUtil.requireAdmin();
+        if (employeeDAO.existsByCodeAndNotId(employee.getEmployeeCode(), employee.getId())) {
+            return false;
+        }
+        if (employeeDAO.existsByEmailAndNotId(employee.getEmail(), employee.getId())) {
+            return false;
+        }
+        if (employeeDAO.existsByPhoneAndNotId(employee.getPhone(), employee.getId())) {
+            return false;
+        }
         boolean updated = employeeDAO.update(employee);
         if (updated) {
             notifyEmployeeChanged();
@@ -64,6 +83,7 @@ public class EmployeeService {
     }
 
     public boolean deleteEmployee(int id) {
+        SecurityUtil.requireAdmin();
         boolean deleted = employeeDAO.delete(id);
         if (deleted) {
             notifyEmployeeChanged();

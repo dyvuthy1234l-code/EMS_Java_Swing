@@ -42,6 +42,8 @@ public class PayrollForm extends JFrame {
     private JTable table;
     private DefaultTableModel tableModel;
     private JTextField searchField;
+    private JComboBox<String> monthFilterCombo;
+    private JComboBox<String> yearFilterCombo;
     private int selectedPayrollId;
     private LocalDate selectedPaymentDate;
 
@@ -53,6 +55,10 @@ public class PayrollForm extends JFrame {
         initComponents();
         loadEmployees();
         loadPayroll(payrollService.getAllPayroll());
+        
+        PayrollService.addChangeListener(() -> {
+            SwingUtilities.invokeLater(this::refreshPayroll);
+        });
     }
 
     private void initComponents() {
@@ -104,6 +110,15 @@ public class PayrollForm extends JFrame {
         paymentDateField.setText(LocalDate.now().toString());
 
         employeeCombo.addActionListener(e -> updateSalaryFromSelectedEmployee());
+        
+        javax.swing.event.DocumentListener docListener = new javax.swing.event.DocumentListener() {
+            public void insertUpdate(javax.swing.event.DocumentEvent e) { autoCalculateNetSalary(); }
+            public void removeUpdate(javax.swing.event.DocumentEvent e) { autoCalculateNetSalary(); }
+            public void changedUpdate(javax.swing.event.DocumentEvent e) { autoCalculateNetSalary(); }
+        };
+        basicSalaryField.getDocument().addDocumentListener(docListener);
+        bonusField.getDocument().addDocumentListener(docListener);
+        deductionField.getDocument().addDocumentListener(docListener);
 
         addField(fields, "Employee", employeeCombo, 0, 0);
         addField(fields, "Position", positionField, 2, 0);
@@ -120,17 +135,16 @@ public class PayrollForm extends JFrame {
         // deleteButton.setEnabled(false);
         // deleteButton.setToolTipText("Payroll history cannot be deleted");
         JButton clearButton = UITheme.clearButton();
-        JButton refreshButton = UITheme.refreshButton();
         JButton exportButton = UITheme.primaryButton("Export Excel");
+        JButton generateAllButton = UITheme.successButton("Generate All");
 
         addButton.addActionListener(e -> addPayroll());
         updateButton.addActionListener(e -> updatePayroll());
-        // deleteButton.addActionListener(e -> deletePayroll());
         clearButton.addActionListener(e -> clearForm());
-        refreshButton.addActionListener(e -> refreshPayroll());
         exportButton.addActionListener(e -> exportPayrollToExcel());
+        generateAllButton.addActionListener(e -> generateAllPayroll());
 
-        panel.add(UITheme.buttonRow(addButton, updateButton, clearButton, refreshButton, exportButton), BorderLayout.SOUTH);
+        panel.add(UITheme.buttonRow(addButton, updateButton, generateAllButton, clearButton, exportButton), BorderLayout.SOUTH);
         return panel;
     }
 
@@ -143,7 +157,28 @@ public class PayrollForm extends JFrame {
         searchField.addActionListener(e -> searchPayroll());
         UITheme.installLiveSearch(searchField, this::searchPayroll);
 
-        panel.add(UITheme.listHeader("Salary History", UITheme.searchBar(searchField, searchButton)), BorderLayout.NORTH);
+        monthFilterCombo = new JComboBox<>(new String[]{
+            "All Months", "January", "February", "March", "April", "May", "June", 
+            "July", "August", "September", "October", "November", "December"
+        });
+        
+        int currentYear = LocalDate.now().getYear();
+        yearFilterCombo = new JComboBox<>(new String[]{
+            "All Years", String.valueOf(currentYear - 1), String.valueOf(currentYear), String.valueOf(currentYear + 1)
+        });
+        
+        monthFilterCombo.addActionListener(e -> searchPayroll());
+        yearFilterCombo.addActionListener(e -> searchPayroll());
+
+        JPanel filterPanel = new JPanel(new java.awt.FlowLayout(java.awt.FlowLayout.RIGHT, 10, 0));
+        filterPanel.setOpaque(false);
+        filterPanel.add(UITheme.label("Month:"));
+        filterPanel.add(monthFilterCombo);
+        filterPanel.add(UITheme.label("Year:"));
+        filterPanel.add(yearFilterCombo);
+        filterPanel.add(UITheme.searchBar(searchField, searchButton));
+
+        panel.add(UITheme.listHeader("Salary History", filterPanel), BorderLayout.NORTH);
 
         tableModel = new DefaultTableModel(new String[]{
             "Payroll ID", "Employee ID", "Employee Name", "Department", "Position",
@@ -153,9 +188,25 @@ public class PayrollForm extends JFrame {
             public boolean isCellEditable(int row, int column) {
                 return false;
             }
+
+            @Override
+            public Class<?> getColumnClass(int columnIndex) {
+                if (columnIndex == 0 || columnIndex == 1) return Integer.class;
+                return String.class;
+            }
         };
         table = new JTable(tableModel);
+        table.setAutoCreateRowSorter(true);
         table.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
+        table.setRowHeight(28);
+
+        if (table.getColumnModel().getColumnCount() > 0) {
+            table.getColumnModel().getColumn(0).setPreferredWidth(70);
+            table.getColumnModel().getColumn(1).setPreferredWidth(80);
+            table.getColumnModel().getColumn(2).setPreferredWidth(130);
+            table.getColumnModel().getColumn(3).setPreferredWidth(100);
+            table.getColumnModel().getColumn(4).setPreferredWidth(100);
+        }
         table.getSelectionModel().addListSelectionListener(e -> {
             if (!e.getValueIsAdjusting() && table.getSelectedRow() >= 0) {
                 int row = table.convertRowIndexToModel(table.getSelectedRow());
@@ -198,6 +249,7 @@ public class PayrollForm extends JFrame {
     }
 
     private void loadPayroll(List<Payroll> payrolls) {
+        table.clearSelection();
         tableModel.setRowCount(0);
         for (Payroll payroll : payrolls) {
             tableModel.addRow(new Object[]{
@@ -261,17 +313,28 @@ public class PayrollForm extends JFrame {
 
     private void searchPayroll() {
         String lower = searchField.getText().trim().toLowerCase();
-        if (lower.isEmpty()) {
-            loadPayroll(payrollService.getAllPayroll());
-            return;
-        }
+        int selectedMonthIndex = monthFilterCombo.getSelectedIndex();
+        String selectedYearStr = (String) yearFilterCombo.getSelectedItem();
+        boolean filterMonth = selectedMonthIndex > 0;
+        boolean filterYear = yearFilterCombo.getSelectedIndex() > 0;
+        int selectedYear = filterYear ? Integer.parseInt(selectedYearStr) : 0;
+
+        table.clearSelection();
         tableModel.setRowCount(0);
         for (Payroll payroll : payrollService.getAllPayroll()) {
+            if (filterMonth && payroll.getPaymentDate().getMonthValue() != selectedMonthIndex) {
+                continue;
+            }
+            if (filterYear && payroll.getPaymentDate().getYear() != selectedYear) {
+                continue;
+            }
+
             String rowText = (payroll.getEmployeeId() + " " + value(payroll.getEmployeeName()) + " "
                 + value(payroll.getDepartmentName()) + " " + value(payroll.getPositionName()) + " "
                 + money(payroll.getBasicSalary()) + " " + money(payroll.getNetSalary()) + " "
                 + payroll.getPaymentDate()).toLowerCase();
-            if (rowText.contains(lower)) {
+
+            if (lower.isEmpty() || rowText.contains(lower)) {
                 tableModel.addRow(new Object[]{
                     payroll.getId(), payroll.getEmployeeId(), value(payroll.getEmployeeName()),
                     value(payroll.getDepartmentName()), value(payroll.getPositionName()),
@@ -279,6 +342,26 @@ public class PayrollForm extends JFrame {
                     money(payroll.getNetSalary()), payroll.getPaymentDate()
                 });
             }
+        }
+    }
+
+    private void generateAllPayroll() {
+        int selectedMonthIndex = monthFilterCombo.getSelectedIndex();
+        String selectedYearStr = (String) yearFilterCombo.getSelectedItem();
+        
+        if (selectedMonthIndex == 0 || yearFilterCombo.getSelectedIndex() == 0) {
+            UITheme.showError(this, "Please select a specific Month and Year from the filters to generate payroll.");
+            return;
+        }
+        
+        int year = Integer.parseInt(selectedYearStr);
+        int generatedCount = payrollService.generatePayrollForMonth(selectedMonthIndex, year, employeeService.getAllEmployees());
+        
+        if (generatedCount > 0) {
+            UITheme.showSuccess(this, "Successfully generated " + generatedCount + " payroll records for " + monthFilterCombo.getSelectedItem() + " " + year + ".");
+            searchPayroll();
+        } else {
+            JOptionPane.showMessageDialog(this, "No new payroll records needed. All active employees already have a record for this month.", "Information", JOptionPane.INFORMATION_MESSAGE);
         }
     }
 
@@ -350,17 +433,27 @@ public class PayrollForm extends JFrame {
     }
 
     private void updateSalaryFromSelectedEmployee() {
-        if (!(employeeCombo.getSelectedItem() instanceof Employee employee)) {
+        Employee employee = (Employee) employeeCombo.getSelectedItem();
+        if (employee != null) {
+            positionField.setText(employee.getPositionName() != null ? employee.getPositionName() : "");
+            basicSalaryField.setText(employee.getSalary() != null ? employee.getSalary().toPlainString() : "0");
+            autoCalculateNetSalary();
+        } else {
             positionField.setText("");
-            basicSalaryField.setText("");
-            netSalaryField.setText("");
-            return;
+            basicSalaryField.setText("0");
+            netSalaryField.setText("0");
         }
-        positionField.setText(value(employee.getPositionName()));
-        basicSalaryField.setText(employee.getSalary() == null ? "" : employee.getSalary().toPlainString());
-        if (bonusField != null && deductionField != null && validAmount(bonusField) && validAmount(deductionField)) {
-            netSalaryField.setText(payrollService.calculateNetSalary(
-                employee.getSalary(), amount(bonusField), amount(deductionField), BigDecimal.ZERO).toPlainString());
+    }
+
+    private void autoCalculateNetSalary() {
+        try {
+            BigDecimal basic = amount(basicSalaryField);
+            BigDecimal bonus = amount(bonusField);
+            BigDecimal deduction = amount(deductionField);
+            BigDecimal net = payrollService.calculateNetSalary(basic, bonus, deduction, BigDecimal.ZERO);
+            netSalaryField.setText(net.toPlainString());
+        } catch (Exception ex) {
+            // Ignore parse errors while typing
         }
     }
 

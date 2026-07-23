@@ -7,6 +7,8 @@ import com.emp.util.ValidationUtil;
 import javax.swing.*;
 import javax.swing.table.DefaultTableModel;
 import java.awt.*;
+import java.awt.event.WindowAdapter;
+import java.awt.event.WindowEvent;
 import java.util.List;
 
 public class DepartmentForm extends JFrame {
@@ -24,6 +26,17 @@ public class DepartmentForm extends JFrame {
         setMinimumSize(new Dimension(760, 520));
         initComponents();
         loadDepartments(departmentService.getAllDepartments());
+
+        addWindowFocusListener(new WindowAdapter() {
+            @Override
+            public void windowGainedFocus(WindowEvent e) {
+                loadDepartments(departmentService.getAllDepartments());
+            }
+        });
+        
+        DepartmentService.addChangeListener(() -> {
+            SwingUtilities.invokeLater(() -> loadDepartments(departmentService.getAllDepartments()));
+        });
     }
 
     private void initComponents() {
@@ -59,15 +72,13 @@ public class DepartmentForm extends JFrame {
         JButton updateButton = UITheme.updateButton();
         JButton deleteButton = UITheme.deleteButton();
         JButton clearButton = UITheme.clearButton();
-        JButton refreshButton = UITheme.refreshButton();
 
         addButton.addActionListener(e -> addDepartment());
         updateButton.addActionListener(e -> updateDepartment());
         deleteButton.addActionListener(e -> deleteDepartment());
         clearButton.addActionListener(e -> clearForm());
-        refreshButton.addActionListener(e -> loadDepartments(departmentService.getAllDepartments()));
 
-        panel.add(UITheme.buttonRow(addButton, updateButton, deleteButton, clearButton, refreshButton), BorderLayout.SOUTH);
+        panel.add(UITheme.buttonRow(addButton, updateButton, deleteButton, clearButton), BorderLayout.SOUTH);
         return panel;
     }
 
@@ -108,6 +119,7 @@ public class DepartmentForm extends JFrame {
     }
 
     private void loadDepartments(List<Department> departments) {
+        table.clearSelection();
         tableModel.setRowCount(0);
         for (Department department : departments) {
             tableModel.addRow(new Object[]{department.getId(), department.getDepartmentName()});
@@ -173,6 +185,7 @@ public class DepartmentForm extends JFrame {
             loadDepartments(departmentService.getAllDepartments());
             return;
         }
+        table.clearSelection();
         tableModel.setRowCount(0);
         for (Department department : departmentService.getAllDepartments()) {
             if (department.getDepartmentName() != null && department.getDepartmentName().toLowerCase().contains(lower)) {

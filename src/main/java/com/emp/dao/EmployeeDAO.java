@@ -38,6 +38,34 @@ public class EmployeeDAO {
         return employees;
     }
 
+    public List<Employee> findRecent(int limit) {
+        String sql = "SELECT e.*, d.department_name, p.position_name FROM employees e " +
+                     "LEFT JOIN departments d ON e.department_id = d.id " +
+                     "LEFT JOIN positions p ON e.position_id = p.id " +
+                     "ORDER BY e.id DESC LIMIT ?";
+        List<Employee> employees = new ArrayList<>();
+        Connection conn = null;
+        PreparedStatement stmt = null;
+        ResultSet rs = null;
+
+        try {
+            conn = DatabaseConnection.getConnection();
+            stmt = conn.prepareStatement(sql);
+            stmt.setInt(1, limit);
+            rs = stmt.executeQuery();
+
+            while (rs.next()) {
+                employees.add(mapResultSetToEmployee(rs));
+            }
+        } catch (SQLException e) {
+            e.printStackTrace();
+        } finally {
+            closeResources(conn, stmt, rs);
+        }
+
+        return employees;
+    }
+
     public Employee findById(int id) {
         String sql = "SELECT e.*, d.department_name, p.position_name FROM employees e " +
                      "LEFT JOIN departments d ON e.department_id = d.id " +
@@ -283,6 +311,79 @@ public class EmployeeDAO {
         return false;
     }
 
+    public boolean existsByCodeAndNotId(String code, int id) {
+        String sql = "SELECT COUNT(*) FROM employees WHERE employee_code = ? AND id != ?";
+        Connection conn = null;
+        PreparedStatement stmt = null;
+        ResultSet rs = null;
+
+        try {
+            conn = DatabaseConnection.getConnection();
+            stmt = conn.prepareStatement(sql);
+            stmt.setString(1, code);
+            stmt.setInt(2, id);
+            rs = stmt.executeQuery();
+
+            if (rs.next()) {
+                return rs.getInt(1) > 0;
+            }
+        } catch (SQLException e) {
+            e.printStackTrace();
+        } finally {
+            closeResources(conn, stmt, rs);
+        }
+
+        return false;
+    }
+
+    public boolean existsByDepartmentId(int departmentId) {
+        String sql = "SELECT COUNT(*) FROM employees WHERE department_id = ?";
+        Connection conn = null;
+        PreparedStatement stmt = null;
+        ResultSet rs = null;
+
+        try {
+            conn = DatabaseConnection.getConnection();
+            stmt = conn.prepareStatement(sql);
+            stmt.setInt(1, departmentId);
+            rs = stmt.executeQuery();
+
+            if (rs.next()) {
+                return rs.getInt(1) > 0;
+            }
+        } catch (SQLException e) {
+            e.printStackTrace();
+        } finally {
+            closeResources(conn, stmt, rs);
+        }
+
+        return false;
+    }
+
+    public boolean existsByPositionId(int positionId) {
+        String sql = "SELECT COUNT(*) FROM employees WHERE position_id = ?";
+        Connection conn = null;
+        PreparedStatement stmt = null;
+        ResultSet rs = null;
+
+        try {
+            conn = DatabaseConnection.getConnection();
+            stmt = conn.prepareStatement(sql);
+            stmt.setInt(1, positionId);
+            rs = stmt.executeQuery();
+
+            if (rs.next()) {
+                return rs.getInt(1) > 0;
+            }
+        } catch (SQLException e) {
+            e.printStackTrace();
+        } finally {
+            closeResources(conn, stmt, rs);
+        }
+
+        return false;
+    }
+
     public boolean existsByEmail(String email) {
         String sql = "SELECT COUNT(*) FROM employees WHERE email = ?";
         Connection conn = null;
@@ -293,6 +394,82 @@ public class EmployeeDAO {
             conn = DatabaseConnection.getConnection();
             stmt = conn.prepareStatement(sql);
             stmt.setString(1, email);
+            rs = stmt.executeQuery();
+
+            if (rs.next()) {
+                return rs.getInt(1) > 0;
+            }
+        } catch (SQLException e) {
+            e.printStackTrace();
+        } finally {
+            closeResources(conn, stmt, rs);
+        }
+
+        return false;
+    }
+
+    public boolean existsByEmailAndNotId(String email, int id) {
+        String sql = "SELECT COUNT(*) FROM employees WHERE email = ? AND id != ?";
+        Connection conn = null;
+        PreparedStatement stmt = null;
+        ResultSet rs = null;
+
+        try {
+            conn = DatabaseConnection.getConnection();
+            stmt = conn.prepareStatement(sql);
+            stmt.setString(1, email);
+            stmt.setInt(2, id);
+            rs = stmt.executeQuery();
+
+            if (rs.next()) {
+                return rs.getInt(1) > 0;
+            }
+        } catch (SQLException e) {
+            e.printStackTrace();
+        } finally {
+            closeResources(conn, stmt, rs);
+        }
+
+        return false;
+    }
+
+    public boolean existsByPhone(String phone) {
+        if (phone == null || phone.isEmpty()) return false;
+        String sql = "SELECT COUNT(*) FROM employees WHERE phone = ?";
+        Connection conn = null;
+        PreparedStatement stmt = null;
+        ResultSet rs = null;
+
+        try {
+            conn = DatabaseConnection.getConnection();
+            stmt = conn.prepareStatement(sql);
+            stmt.setString(1, phone);
+            rs = stmt.executeQuery();
+
+            if (rs.next()) {
+                return rs.getInt(1) > 0;
+            }
+        } catch (SQLException e) {
+            e.printStackTrace();
+        } finally {
+            closeResources(conn, stmt, rs);
+        }
+
+        return false;
+    }
+
+    public boolean existsByPhoneAndNotId(String phone, int id) {
+        if (phone == null || phone.isEmpty()) return false;
+        String sql = "SELECT COUNT(*) FROM employees WHERE phone = ? AND id != ?";
+        Connection conn = null;
+        PreparedStatement stmt = null;
+        ResultSet rs = null;
+
+        try {
+            conn = DatabaseConnection.getConnection();
+            stmt = conn.prepareStatement(sql);
+            stmt.setString(1, phone);
+            stmt.setInt(2, id);
             rs = stmt.executeQuery();
 
             if (rs.next()) {

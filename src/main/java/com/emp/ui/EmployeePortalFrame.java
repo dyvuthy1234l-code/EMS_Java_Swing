@@ -49,6 +49,27 @@ public class EmployeePortalFrame extends JFrame {
         setMinimumSize(new Dimension(950, 600));
         setLocationRelativeTo(null);
         initComponents();
+
+        this.addWindowFocusListener(new java.awt.event.WindowAdapter() {
+            @Override
+            public void windowGainedFocus(java.awt.event.WindowEvent e) {
+                if (SwingUtilities.isEventDispatchThread()) {
+                    refreshCurrentModule();
+                } else {
+                    SwingUtilities.invokeLater(() -> refreshCurrentModule());
+                }
+            }
+        });
+    }
+
+    private void refreshCurrentModule() {
+        loadMyAttendance();
+        loadLeaveRequests();
+        if (loadedCards.containsKey("salary")) {
+            // Salary is loaded once when tab opens, we should rebuild or reload it if needed.
+            // Currently Salary doesn't have a reload method, it populates on build.
+            // It's simpler to just clear and re-add in showModule, but here let's at least reload the others.
+        }
     }
 
     private void initComponents() {
@@ -65,12 +86,22 @@ public class EmployeePortalFrame extends JFrame {
 
     private void showModule(String key) {
         sidebar.setActive(key);
-        if (loadedCards.containsKey(key)) {
-            cards.remove(loadedCards.get(key));
+        if (!loadedCards.containsKey(key)) {
+            JPanel card = createCard(key);
+            loadedCards.put(key, card);
+            cards.add(card, key);
+        } else {
+            // Refresh data when switching to existing card
+            if (key.equals("attendance")) loadMyAttendance();
+            if (key.equals("leave")) loadLeaveRequests();
+            if (key.equals("salary")) {
+                // To easily refresh salary, we rebuild it
+                JPanel newCard = buildSalaryPanel();
+                cards.remove(loadedCards.get(key));
+                loadedCards.put(key, newCard);
+                cards.add(newCard, key);
+            }
         }
-        JPanel card = createCard(key);
-        loadedCards.put(key, card);
-        cards.add(card, key);
         cardLayout.show(cards, key);
     }
 
@@ -129,15 +160,23 @@ public class EmployeePortalFrame extends JFrame {
             }
         };
 
-        panel.add(UITheme.scrollableTable(new JTable(attendanceTableModel)), BorderLayout.CENTER);
+        JTable table = new JTable(attendanceTableModel);
+        table.setAutoCreateRowSorter(true);
+        table.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
+        table.setRowHeight(28);
 
-        JButton checkInButton = UITheme.successButton("Check In");
-        JButton checkOutButton = UITheme.primaryButton("Check Out");
+        if (table.getColumnModel().getColumnCount() > 0) {
+            table.getColumnModel().getColumn(0).setPreferredWidth(120); // Date
+            table.getColumnModel().getColumn(1).setPreferredWidth(100); // Check In
+            table.getColumnModel().getColumn(2).setPreferredWidth(100); // Check Out
+            table.getColumnModel().getColumn(3).setPreferredWidth(150); // Status
+        }
+
+        panel.add(UITheme.scrollableTable(table), BorderLayout.CENTER);
+
         JButton refreshButton = UITheme.refreshButton();
-        checkInButton.addActionListener(e -> employeeCheckIn());
-        checkOutButton.addActionListener(e -> employeeCheckOut());
         refreshButton.addActionListener(e -> loadMyAttendance());
-        panel.add(UITheme.buttonRow(checkInButton, checkOutButton, refreshButton), BorderLayout.SOUTH);
+        panel.add(UITheme.buttonRow(refreshButton), BorderLayout.SOUTH);
         loadMyAttendance();
         page.add(panel, BorderLayout.CENTER);
         return page;
@@ -156,37 +195,6 @@ public class EmployeePortalFrame extends JFrame {
                 record.getCheckOut(),
                 record.getStatus()
             });
-        }
-    }
-
-    private void employeeCheckIn() {
-        try {
-            if (attendanceService.checkIn(employee.getId())) {
-                UITheme.showSuccess(this, "Check In recorded successfully");
-                loadMyAttendance();
-            } else {
-                UITheme.showError(this, "Check In failed. You may already have checked in today.");
-            }
-        } catch (RuntimeException ex) {
-            UITheme.showError(this, "Unable to check in. Please try again later.");
-        }
-    }
-
-    private void employeeCheckOut() {
-        try {
-            Attendance today = attendanceService.getEmployeeAttendanceByDate(employee.getId(), LocalDate.now());
-            if (today == null || today.getCheckIn() == null) {
-                UITheme.showError(this, "Check Out requires a Check In for today.");
-                return;
-            }
-            if (attendanceService.checkOut(employee.getId())) {
-                UITheme.showSuccess(this, "Check Out recorded successfully");
-                loadMyAttendance();
-            } else {
-                UITheme.showError(this, "Check Out failed. Please verify today's attendance.");
-            }
-        } catch (RuntimeException ex) {
-            UITheme.showError(this, "Unable to check out. Please try again later.");
         }
     }
 
@@ -219,7 +227,20 @@ public class EmployeePortalFrame extends JFrame {
             }
         }
 
-        panel.add(UITheme.scrollableTable(new JTable(model)), BorderLayout.CENTER);
+        JTable table = new JTable(model);
+        table.setAutoCreateRowSorter(true);
+        table.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
+        table.setRowHeight(28);
+
+        if (table.getColumnModel().getColumnCount() > 0) {
+            table.getColumnModel().getColumn(0).setPreferredWidth(100); // Basic Salary
+            table.getColumnModel().getColumn(1).setPreferredWidth(100); // Bonus
+            table.getColumnModel().getColumn(2).setPreferredWidth(100); // Deduction
+            table.getColumnModel().getColumn(3).setPreferredWidth(100); // Net Salary
+            table.getColumnModel().getColumn(4).setPreferredWidth(120); // Payment Date
+        }
+
+        panel.add(UITheme.scrollableTable(table), BorderLayout.CENTER);
         page.add(panel, BorderLayout.CENTER);
         return page;
     }
@@ -286,6 +307,18 @@ public class EmployeePortalFrame extends JFrame {
         };
 
         JTable table = new JTable(leaveTableModel);
+        table.setAutoCreateRowSorter(true);
+        table.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
+        table.setRowHeight(28);
+
+        if (table.getColumnModel().getColumnCount() > 0) {
+            table.getColumnModel().getColumn(0).setPreferredWidth(120); // Type
+            table.getColumnModel().getColumn(1).setPreferredWidth(100); // Start
+            table.getColumnModel().getColumn(2).setPreferredWidth(100); // End
+            table.getColumnModel().getColumn(3).setPreferredWidth(250); // Reason
+            table.getColumnModel().getColumn(4).setPreferredWidth(100); // Status
+        }
+
         panel.add(UITheme.scrollableTable(table), BorderLayout.CENTER);
 
         loadLeaveRequests();
@@ -327,6 +360,12 @@ public class EmployeePortalFrame extends JFrame {
 
         LocalDate startDate = LocalDate.parse(startText);
         LocalDate endDate = LocalDate.parse(endText);
+        
+        if (startDate.isBefore(LocalDate.now())) {
+            JOptionPane.showMessageDialog(this, "Start Date cannot be in the past", "Error", JOptionPane.ERROR_MESSAGE);
+            return;
+        }
+        
         if (endDate.isBefore(startDate)) {
             JOptionPane.showMessageDialog(this, "End Date cannot be before Start Date", "Error", JOptionPane.ERROR_MESSAGE);
             return;
@@ -425,6 +464,7 @@ public class EmployeePortalFrame extends JFrame {
     }
 
     private void logout() {
+        com.emp.util.SessionContext.clear();
         dispose();
         new LoginForm().setVisible(true);
     }

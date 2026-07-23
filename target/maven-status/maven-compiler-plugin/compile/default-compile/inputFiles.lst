@@ -10,6 +10,8 @@ D:\Java-Project\Employee_Management_System-Java_Swing\src\main\java\com\emp\ui\E
 D:\Java-Project\Employee_Management_System-Java_Swing\src\main\java\com\emp\dao\EmployeeDAO.java
 D:\Java-Project\Employee_Management_System-Java_Swing\src\main\java\com\emp\ui\DepartmentForm.java
 D:\Java-Project\Employee_Management_System-Java_Swing\src\main\java\com\emp\model\Payroll.java
+D:\Java-Project\Employee_Management_System-Java_Swing\src\main\java\com\emp\model\Role.java
+D:\Java-Project\Employee_Management_System-Java_Swing\src\main\java\com\emp\util\SecurityUtil.java
 D:\Java-Project\Employee_Management_System-Java_Swing\src\main\java\com\emp\dao\AttendanceDAO.java
 D:\Java-Project\Employee_Management_System-Java_Swing\src\main\java\com\emp\model\LeaveRequest.java
 D:\Java-Project\Employee_Management_System-Java_Swing\src\main\java\com\emp\dao\AdminDAO.java
@@ -17,6 +19,7 @@ D:\Java-Project\Employee_Management_System-Java_Swing\src\main\java\com\emp\mode
 D:\Java-Project\Employee_Management_System-Java_Swing\src\main\java\com\emp\service\AttendanceService.java
 D:\Java-Project\Employee_Management_System-Java_Swing\src\main\java\com\emp\ui\SettingsForm.java
 D:\Java-Project\Employee_Management_System-Java_Swing\src\main\java\com\emp\service\AdminService.java
+D:\Java-Project\Employee_Management_System-Java_Swing\src\main\java\com\emp\util\SessionContext.java
 D:\Java-Project\Employee_Management_System-Java_Swing\src\main\java\com\emp\ui\EmployeePortalFrame.java
 D:\Java-Project\Employee_Management_System-Java_Swing\src\main\java\com\emp\ui\LoginForm.java
 D:\Java-Project\Employee_Management_System-Java_Swing\src\main\java\com\emp\ui\PayrollForm.java
@@ -24,6 +27,7 @@ D:\Java-Project\Employee_Management_System-Java_Swing\src\main\java\com\emp\dao\
 D:\Java-Project\Employee_Management_System-Java_Swing\src\main\java\com\emp\service\PayrollService.java
 D:\Java-Project\Employee_Management_System-Java_Swing\src\main\java\com\emp\config\DatabaseConnection.java
 D:\Java-Project\Employee_Management_System-Java_Swing\src\main\java\com\emp\service\DepartmentService.java
+D:\Java-Project\Employee_Management_System-Java_Swing\src\main\java\com\emp\util\AccessDeniedException.java
 D:\Java-Project\Employee_Management_System-Java_Swing\src\main\java\com\emp\dao\PositionDAO.java
 D:\Java-Project\Employee_Management_System-Java_Swing\src\main\java\com\emp\service\PositionService.java
 D:\Java-Project\Employee_Management_System-Java_Swing\src\main\java\com\emp\ui\UITheme.java

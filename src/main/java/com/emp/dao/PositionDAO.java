@@ -162,6 +162,31 @@ public class PositionDAO {
         return false;
     }
 
+    public boolean existsByNameAndNotId(String name, int id) {
+        String sql = "SELECT COUNT(*) FROM positions WHERE position_name = ? AND id != ?";
+        Connection conn = null;
+        PreparedStatement stmt = null;
+        ResultSet rs = null;
+
+        try {
+            conn = DatabaseConnection.getConnection();
+            stmt = conn.prepareStatement(sql);
+            stmt.setString(1, name);
+            stmt.setInt(2, id);
+            rs = stmt.executeQuery();
+
+            if (rs.next()) {
+                return rs.getInt(1) > 0;
+            }
+        } catch (SQLException e) {
+            e.printStackTrace();
+        } finally {
+            closeResources(conn, stmt, rs);
+        }
+
+        return false;
+    }
+
     private void closeResources(Connection conn, PreparedStatement stmt, ResultSet rs) {
         if (rs != null) {
             try { rs.close(); } catch (SQLException e) { e.printStackTrace(); }
