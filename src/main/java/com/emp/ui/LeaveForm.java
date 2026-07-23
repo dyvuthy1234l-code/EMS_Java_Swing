@@ -130,18 +130,21 @@ public class LeaveForm extends JFrame {
         JButton updateButton = UITheme.primaryButton("Update");
         JButton deleteButton = UITheme.deleteButton();
         JButton clearButton = UITheme.neutralButton("Clear");
+        JButton refreshButton = UITheme.refreshButton();
 
         approveButton.addActionListener(e -> approveLeave());
         rejectButton.addActionListener(e -> rejectLeave());
         updateButton.addActionListener(e -> updateLeave());
         deleteButton.addActionListener(e -> deleteLeave());
         clearButton.addActionListener(e -> clearForm());
+        refreshButton.addActionListener(e -> loadLeaveRequests());
 
         buttonPanel.add(approveButton);
         buttonPanel.add(rejectButton);
         buttonPanel.add(updateButton);
         buttonPanel.add(deleteButton);
         buttonPanel.add(clearButton);
+        buttonPanel.add(refreshButton);
 
         formCard.add(buttonPanel, BorderLayout.SOUTH);
         return formCard;

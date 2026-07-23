@@ -68,6 +68,11 @@ public class DashboardForm extends JFrame {
         JPanel header = new JPanel(new BorderLayout());
         header.setOpaque(false);
         header.add(UITheme.title("Dashboard"), BorderLayout.WEST);
+
+        JButton refreshButton = UITheme.refreshButton();
+        refreshButton.addActionListener(e -> refreshDashboard());
+        header.add(refreshButton, BorderLayout.EAST);
+
         return header;
     }
 

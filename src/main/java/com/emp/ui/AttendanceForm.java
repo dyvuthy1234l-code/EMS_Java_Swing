@@ -104,14 +104,16 @@ public class AttendanceForm extends JFrame {
         JButton updateButton = UITheme.updateButton();
         JButton deleteButton = UITheme.deleteButton();
         JButton clearButton = UITheme.clearButton();
+        JButton refreshButton = UITheme.refreshButton();
 
         checkInButton.addActionListener(e -> checkInSelectedEmployee());
         checkOutButton.addActionListener(e -> checkOutSelectedEmployee());
         updateButton.addActionListener(e -> updateAttendance());
         deleteButton.addActionListener(e -> deleteAttendance());
         clearButton.addActionListener(e -> clearForm());
+        refreshButton.addActionListener(e -> searchAttendance());
 
-        panel.add(UITheme.buttonRow(checkInButton, checkOutButton, updateButton, deleteButton, clearButton), BorderLayout.SOUTH);
+        panel.add(UITheme.buttonRow(checkInButton, checkOutButton, updateButton, deleteButton, clearButton, refreshButton), BorderLayout.SOUTH);
         return panel;
     }
 

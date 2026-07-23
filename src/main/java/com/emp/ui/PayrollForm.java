@@ -135,16 +135,18 @@ public class PayrollForm extends JFrame {
         // deleteButton.setEnabled(false);
         // deleteButton.setToolTipText("Payroll history cannot be deleted");
         JButton clearButton = UITheme.clearButton();
-        JButton exportButton = UITheme.primaryButton("Export Excel");
+        JButton exportButton = UITheme.primaryButton("Export to Excel");
         JButton generateAllButton = UITheme.successButton("Generate All");
+        JButton refreshButton = UITheme.refreshButton();
 
         addButton.addActionListener(e -> addPayroll());
         updateButton.addActionListener(e -> updatePayroll());
+        generateAllButton.addActionListener(e -> generateAllPayroll());
         clearButton.addActionListener(e -> clearForm());
         exportButton.addActionListener(e -> exportPayrollToExcel());
-        generateAllButton.addActionListener(e -> generateAllPayroll());
+        refreshButton.addActionListener(e -> searchPayroll());
 
-        panel.add(UITheme.buttonRow(addButton, updateButton, generateAllButton, clearButton, exportButton), BorderLayout.SOUTH);
+        panel.add(UITheme.buttonRow(addButton, updateButton, generateAllButton, clearButton, exportButton, refreshButton), BorderLayout.SOUTH);
         return panel;
     }
 
@@ -166,6 +168,9 @@ public class PayrollForm extends JFrame {
         yearFilterCombo = new JComboBox<>(new String[]{
             "All Years", String.valueOf(currentYear - 1), String.valueOf(currentYear), String.valueOf(currentYear + 1)
         });
+        
+        monthFilterCombo.setSelectedIndex(0); // All Months
+        yearFilterCombo.setSelectedIndex(2);  // Current Year
         
         monthFilterCombo.addActionListener(e -> searchPayroll());
         yearFilterCombo.addActionListener(e -> searchPayroll());
