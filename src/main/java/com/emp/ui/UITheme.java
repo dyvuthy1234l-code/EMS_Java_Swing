@@ -118,7 +118,8 @@ public final class UITheme {
         button.setForeground(Color.WHITE);
         button.setFocusPainted(false);
         button.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
-        button.setPreferredSize(new Dimension(104, 36));
+        int width = Math.max(108, button.getPreferredSize().width + 24);
+        button.setPreferredSize(new Dimension(width, 36));
         return button;
     }
 

@@ -35,7 +35,7 @@ public class AppShellFrame extends JFrame {
         showModule("dashboard");
     }
 
-    private void showModule(String key) {
+    public void showModule(String key) {
         sidebar.setActive(key);
         if (!loadedCards.containsKey(key)) {
             loadedCards.put(key, createCard(key));

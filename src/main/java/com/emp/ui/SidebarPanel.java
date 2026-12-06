@@ -1,5 +1,6 @@
 package com.emp.ui;
 
+import com.emp.config.DatabaseConnection;
 import com.emp.model.Admin;
 
 import javax.swing.*;
@@ -62,10 +63,18 @@ public class SidebarPanel extends JPanel {
         user.setAlignmentX(Component.CENTER_ALIGNMENT);
         user.setHorizontalAlignment(SwingConstants.CENTER);
 
+        JLabel modeBadge = new JLabel("DB: " + DatabaseConnection.getModeLabel());
+        modeBadge.setFont(new Font("Segoe UI", Font.BOLD, 11));
+        modeBadge.setForeground(new Color(167, 243, 208));
+        modeBadge.setAlignmentX(Component.CENTER_ALIGNMENT);
+        modeBadge.setHorizontalAlignment(SwingConstants.CENTER);
+
         content.add(title);
         content.add(Box.createVerticalStrut(6));
         content.add(user);
-        content.add(Box.createVerticalStrut(28));
+        content.add(Box.createVerticalStrut(4));
+        content.add(modeBadge);
+        content.add(Box.createVerticalStrut(22));
 
         for (String[] item : MENU_ITEMS) {
             JButton button = createMenuButton(item[1]);

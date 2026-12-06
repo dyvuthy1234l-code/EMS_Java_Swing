@@ -160,18 +160,18 @@ public class LoginForm extends JFrame {
         // action buttons. That caused the checkbox to be clipped/overlapped
         // by the Admin/Employee buttons so it was invisible on screen even
         // though it existed in the layout. 430px comfortably fits everything.
-        card.setPreferredSize(new Dimension(380, 430));
+        card.setPreferredSize(new Dimension(390, 468));
 
         JPanel header = new JPanel();
         header.setLayout(new BoxLayout(header, BoxLayout.Y_AXIS));
         header.setOpaque(false);
 
-        JLabel welcome = UITheme.title("Welcome To System");
+        JLabel welcome = UITheme.title("EMS Desktop Suite");
         welcome.setAlignmentX(Component.LEFT_ALIGNMENT);
 
-        JLabel subtitle = new JLabel("I Love You All");
+        JLabel subtitle = new JLabel("HR Operations · Attendance · Payroll");
         subtitle.setFont(UITheme.NORMAL_FONT);
-        subtitle.setForeground(new Color(120, 126, 134));
+        subtitle.setForeground(new Color(100, 116, 139));
         subtitle.setAlignmentX(Component.LEFT_ALIGNMENT);
 
         header.add(welcome);
@@ -221,19 +221,38 @@ public class LoginForm extends JFrame {
         middle.add(fields, BorderLayout.NORTH);
         card.add(middle, BorderLayout.CENTER);
 
-        JButton adminButton = UITheme.button("Admin", UITheme.PRIMARY);
-        adminButton.setPreferredSize(new Dimension(0, 44));
+        JButton adminButton = UITheme.button("Admin Login", UITheme.PRIMARY);
+        adminButton.setPreferredSize(new Dimension(0, 42));
         adminButton.addActionListener(this::adminLoginAction);
 
-        JButton employeeButton = UITheme.button("Employee", UITheme.SECONDARY);
-        employeeButton.setPreferredSize(new Dimension(0, 44));
+        JButton employeeButton = UITheme.button("Employee Portal", UITheme.SECONDARY);
+        employeeButton.setPreferredSize(new Dimension(0, 42));
         employeeButton.addActionListener(this::employeeLoginAction);
 
         JPanel actions = new JPanel(new GridLayout(1, 2, 12, 0));
         actions.setOpaque(false);
         actions.add(adminButton);
         actions.add(employeeButton);
-        card.add(actions, BorderLayout.SOUTH);
+
+        JButton demoBtn = UITheme.button("1-Click Demo Admin (No MySQL)", new Color(16, 185, 129));
+        demoBtn.setPreferredSize(new Dimension(0, 38));
+        demoBtn.addActionListener(ev -> {
+            com.emp.config.DatabaseConnection.enableDemoMode();
+            emailField.setText("admin");
+            passwordField.setText("admin123");
+            adminLoginAction(ev);
+        });
+
+        JLabel hint = new JLabel("Demo Admin: admin / admin123  ·  Employee: EMP001 / 123456", SwingConstants.CENTER);
+        hint.setFont(new Font("Segoe UI", Font.PLAIN, 11));
+        hint.setForeground(new Color(100, 116, 139));
+
+        JPanel southBox = new JPanel(new BorderLayout(0, 8));
+        southBox.setOpaque(false);
+        southBox.add(actions, BorderLayout.NORTH);
+        southBox.add(demoBtn, BorderLayout.CENTER);
+        southBox.add(hint, BorderLayout.SOUTH);
+        card.add(southBox, BorderLayout.SOUTH);
 
         // Pressing Enter used to always submit as an Admin login, so an
         // Employee typing their code + password and hitting Enter would get
