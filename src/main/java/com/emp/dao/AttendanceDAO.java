@@ -115,7 +115,7 @@ public class AttendanceDAO {
     public int countToday() {
         try (Connection connection = DatabaseConnection.getConnection();
              PreparedStatement statement = connection.prepareStatement(
-                 "SELECT COUNT(*) FROM attendance WHERE attendance_date = CURDATE()");
+                 "SELECT COUNT(*) FROM attendance WHERE attendance_date = CURRENT_DATE");
              ResultSet result = statement.executeQuery()) {
             return result.next() ? result.getInt(1) : 0;
         } catch (SQLException e) {
@@ -128,8 +128,9 @@ public class AttendanceDAO {
         List<Attendance> records = new ArrayList<>();
         try (Connection connection = DatabaseConnection.getConnection();
              PreparedStatement statement = connection.prepareStatement(sql)) {
-            if (date != null) statement.setDate(1, Date.valueOf(date));
-            if (employeeId != null) statement.setInt(1, employeeId);
+            int paramIndex = 1;
+            if (date != null) statement.setDate(paramIndex++, Date.valueOf(date));
+            if (employeeId != null) statement.setInt(paramIndex, employeeId);
             try (ResultSet result = statement.executeQuery()) {
                 while (result.next()) records.add(map(result));
             }

@@ -5,7 +5,9 @@ import com.emp.model.Employee;
 
 import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
+import com.emp.util.PasswordUtil;
 import com.emp.util.SecurityUtil;
+import com.emp.util.SessionContext;
 
 public class EmployeeService {
     private static final String DEFAULT_EMPLOYEE_PASSWORD = "123456";
@@ -54,7 +56,7 @@ public class EmployeeService {
         if (employeeDAO.existsByPhone(employee.getPhone())) {
             return false;
         }
-        employee.setEmployeePassword(DEFAULT_EMPLOYEE_PASSWORD);
+        employee.setEmployeePassword(PasswordUtil.hash(DEFAULT_EMPLOYEE_PASSWORD));
         int employeeId = employeeDAO.saveAndReturnId(employee);
         if (employeeId <= 0) {
             return false;
@@ -96,6 +98,9 @@ public class EmployeeService {
     }
 
     public Employee authenticateEmployee(String username, String password) {
+        if (username == null || password == null) {
+            return null;
+        }
         Employee employee = employeeDAO.findByCode(username);
         if (employee == null || employee.getStatus() == null || !"ACTIVE".equalsIgnoreCase(employee.getStatus())) {
             return null;
@@ -104,17 +109,32 @@ public class EmployeeService {
         String storedPassword = employee.getEmployeePassword();
         if (storedPassword == null || storedPassword.isEmpty()) {
             if (DEFAULT_EMPLOYEE_PASSWORD.equals(password)) {
+                String hashed = PasswordUtil.hash(password);
+                if (employeeDAO.updateEmployeePassword(employee.getId(), hashed)) {
+                    employee.setEmployeePassword(hashed);
+                }
+                SessionContext.setEmployee(employee);
                 return employee;
             }
             return null;
         }
-        if (password.equals(storedPassword)) {
+        if (PasswordUtil.verify(password, storedPassword)) {
+            if (PasswordUtil.needsRehash(storedPassword)) {
+                String hashed = PasswordUtil.hash(password);
+                if (employeeDAO.updateEmployeePassword(employee.getId(), hashed)) {
+                    employee.setEmployeePassword(hashed);
+                }
+            }
+            SessionContext.setEmployee(employee);
             return employee;
         }
         return null;
     }
 
     public boolean changeEmployeePassword(int employeeId, String oldPassword, String newPassword) {
+        if (oldPassword == null || newPassword == null || newPassword.length() < 6) {
+            return false;
+        }
         Employee employee = employeeDAO.findById(employeeId);
         if (employee == null) {
             return false;
@@ -123,11 +143,11 @@ public class EmployeeService {
         String storedPassword = employee.getEmployeePassword();
         boolean defaultPasswordValid = (storedPassword == null || storedPassword.isEmpty())
             && DEFAULT_EMPLOYEE_PASSWORD.equals(oldPassword);
-        if (!defaultPasswordValid && !oldPassword.equals(storedPassword)) {
+        if (!defaultPasswordValid && !PasswordUtil.verify(oldPassword, storedPassword)) {
             return false;
         }
 
-        return employeeDAO.updateEmployeePassword(employeeId, newPassword);
+        return employeeDAO.updateEmployeePassword(employeeId, PasswordUtil.hash(newPassword));
     }
 
     private void notifyEmployeeChanged() {

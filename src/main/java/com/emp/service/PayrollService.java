@@ -4,6 +4,7 @@ import com.emp.dao.PayrollDAO;
 import com.emp.model.Payroll;
 
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
 import com.emp.util.SecurityUtil;
@@ -86,14 +87,16 @@ public class PayrollService {
         for (com.emp.model.Employee emp : employees) {
             if (!payrollDAO.existsByEmployeeAndMonthYear(emp.getId(), month, year, 0)) {
                 Payroll payroll = new Payroll();
+                BigDecimal basic = emp.getSalary() != null ? emp.getSalary() : BigDecimal.ZERO;
+                BigDecimal tax = calculateProgressiveTax(basic);
                 payroll.setEmployeeId(emp.getId());
-                payroll.setBasicSalary(emp.getSalary() != null ? emp.getSalary() : BigDecimal.ZERO);
+                payroll.setBasicSalary(basic);
                 payroll.setBonus(BigDecimal.ZERO);
                 payroll.setDeduction(BigDecimal.ZERO);
-                payroll.setTax(BigDecimal.ZERO);
-                payroll.setNetSalary(payroll.getBasicSalary());
+                payroll.setTax(tax);
+                payroll.setNetSalary(calculateNetSalary(basic, BigDecimal.ZERO, BigDecimal.ZERO, tax));
                 payroll.setPaymentDate(paymentDate);
-                
+
                 if (payrollDAO.save(payroll)) {
                     generatedCount++;
                 }
@@ -105,12 +108,31 @@ public class PayrollService {
         return generatedCount;
     }
 
+    public BigDecimal calculateProgressiveTax(BigDecimal grossSalary) {
+        if (grossSalary == null || grossSalary.compareTo(BigDecimal.ZERO) <= 0) {
+            return BigDecimal.ZERO.setScale(2, RoundingMode.HALF_UP);
+        }
+        BigDecimal threshold5 = new BigDecimal("500.00");
+        BigDecimal threshold10 = new BigDecimal("1500.00");
+        BigDecimal tax;
+        if (grossSalary.compareTo(threshold5) <= 0) {
+            tax = BigDecimal.ZERO;
+        } else if (grossSalary.compareTo(threshold10) <= 0) {
+            tax = grossSalary.subtract(threshold5).multiply(new BigDecimal("0.05"));
+        } else {
+            BigDecimal tier1 = threshold10.subtract(threshold5).multiply(new BigDecimal("0.05"));
+            BigDecimal tier2 = grossSalary.subtract(threshold10).multiply(new BigDecimal("0.10"));
+            tax = tier1.add(tier2);
+        }
+        return tax.setScale(2, RoundingMode.HALF_UP);
+    }
+
     public BigDecimal calculateNetSalary(BigDecimal basicSalary, BigDecimal bonus, BigDecimal deduction, BigDecimal tax) {
         if (basicSalary == null) basicSalary = BigDecimal.ZERO;
         if (bonus == null) bonus = BigDecimal.ZERO;
         if (deduction == null) deduction = BigDecimal.ZERO;
         if (tax == null) tax = BigDecimal.ZERO;
 
-        return basicSalary.add(bonus).subtract(deduction).subtract(tax);
+        return basicSalary.add(bonus).subtract(deduction).subtract(tax).setScale(2, RoundingMode.HALF_UP);
     }
 }
