@@ -6,7 +6,7 @@
 
     <groupId>com.emp</groupId>
     <artifactId>employee-management-system</artifactId>
-    <version>1.0.0</version>
+    <version>2.0.0</version>
     <packaging>jar</packaging>
 
     <properties>
@@ -14,20 +14,35 @@
         <maven.compiler.release>21</maven.compiler.release>
         <mysql.connector.version>8.0.33</mysql.connector.version>
         <poi.version>5.2.5</poi.version>
+        <h2.version>2.3.232</h2.version>
+        <junit.version>5.11.4</junit.version>
     </properties>
 
     <dependencies>
-        <!-- Required JDBC driver for the MySQL-backed Swing desktop application. -->
+        <!-- Primary JDBC driver for production MySQL-backed deployment. -->
         <dependency>
             <groupId>com.mysql</groupId>
             <artifactId>mysql-connector-j</artifactId>
             <version>${mysql.connector.version}</version>
         </dependency>
-        <!-- Used by the payroll screen to create a real .xlsx workbook. -->
+        <!-- Embedded H2 engine (MODE=MySQL) for zero-setup offline demo mode and integration tests. -->
+        <dependency>
+            <groupId>com.h2database</groupId>
+            <artifactId>h2</artifactId>
+            <version>${h2.version}</version>
+        </dependency>
+        <!-- Apache POI for exporting Payroll ledgers into native .xlsx workbooks. -->
         <dependency>
             <groupId>org.apache.poi</groupId>
             <artifactId>poi-ooxml</artifactId>
             <version>${poi.version}</version>
+        </dependency>
+        <!-- JUnit 5 for unit & embedded SQL DAO/Service integration tests. -->
+        <dependency>
+            <groupId>org.junit.jupiter</groupId>
+            <artifactId>junit-jupiter</artifactId>
+            <version>${junit.version}</version>
+            <scope>test</scope>
         </dependency>
     </dependencies>
 
@@ -51,6 +66,19 @@
                 <configuration>
                     <release>${maven.compiler.release}</release>
                     <encoding>${project.build.sourceEncoding}</encoding>
+                </configuration>
+            </plugin>
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-surefire-plugin</artifactId>
+                <version>3.5.2</version>
+            </plugin>
+            <plugin>
+                <groupId>org.codehaus.mojo</groupId>
+                <artifactId>exec-maven-plugin</artifactId>
+                <version>3.5.0</version>
+                <configuration>
+                    <mainClass>com.emp.Main</mainClass>
                 </configuration>
             </plugin>
             <plugin>
